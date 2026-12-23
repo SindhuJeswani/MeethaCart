@@ -1,81 +1,116 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import {
   Bell,
-  CheckCircle2,
   Clock,
   Cake,
-  Truck,
-  MessageSquare,
   Sparkles,
   CheckCheck,
-  ShoppingBag
+  ShoppingBag,
+  AlertCircle,
+  RefreshCw,
+  ShieldCheck,
+  Wallet
 } from 'lucide-react';
 import {
-  fadeUp,
   staggerContainer,
   staggerItem,
-  buttonTap,
-  TIMING,
-  EASING
+  buttonTap
 } from '../../animations/motion';
 
-const INITIAL_NOTIFICATIONS = [
-  {
-    id: 'notif-1',
-    unread: true,
-    title: 'Order Status Update',
-    message: 'Your artisan cake is now in the oven! Grandma\'s Oven Delight is preparing your order.',
-    time: '10 mins ago',
-    icon: Cake,
-    link: '/orders'
-  },
-  {
-    id: 'notif-2',
-    unread: true,
-    title: 'New Bid Received!',
-    message: 'Sweet Crust Kitchen submitted a bid of Rs. 3,800 on your Custom Fondant Birthday Cake request.',
-    time: '45 mins ago',
-    icon: Sparkles,
-    link: '/custom-requests'
-  },
-  {
-    id: 'notif-3',
-    unread: false,
-    title: 'Delivery Dispatched',
-    message: 'Courier has picked up your Pistachio Nan Khatai box from Lahori Heritage Bakes.',
-    time: 'Yesterday',
-    icon: Truck,
-    link: '/orders'
-  },
-  {
-    id: 'notif-4',
-    unread: false,
-    title: 'Welcome to MeethaCart',
-    message: 'Thank you for supporting authentic home bakers across Pakistan.',
-    time: '3 days ago',
-    icon: ShoppingBag,
-    link: '/items'
+const getNotificationIcon = (type) => {
+  switch (type) {
+    case 'order_update':
+      return Cake;
+    case 'new_bid':
+    case 'bid_accepted':
+    case 'bid_not_selected':
+    case 'new_request':
+      return Sparkles;
+    case 'followed_seller_item':
+      return ShoppingBag;
+    case 'wallet':
+      return Wallet;
+    case 'account_status':
+    case 'moderation':
+      return ShieldCheck;
+    default:
+      return Bell;
   }
-];
+};
 
 const NotificationsPage = () => {
   const toast = useToast();
-  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+  const navigate = useNavigate();
 
-  const unreadCount = notifications.filter((n) => n.unread).length;
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const markAllRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
-    toast.success('All notifications marked as read.');
+  const fetchNotifications = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      setError('');
+      const res = await api.get('/notifications');
+      if (res.data?.success) {
+        setNotifications(res.data.notifications || []);
+        setUnreadCount(res.data.unreadCount || 0);
+      } else {
+        setError('Unable to load notifications.');
+      }
+    } catch {
+      setError('Unable to load notifications.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchNotifications();
+  }, [fetchNotifications]);
+
+  const markAllRead = async () => {
+    try {
+      const res = await api.patch('/notifications/read-all');
+      if (res.data?.success) {
+        setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+        setUnreadCount(0);
+        window.dispatchEvent(new Event('notifications:updated'));
+        toast.success('All notifications marked as read.');
+      }
+    } catch {
+      toast.error('Unable to mark notifications as read.');
+    }
   };
 
-  const markSingleRead = (id) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, unread: false } : n))
-    );
+  const handleOpenNotification = async (notif) => {
+    if (!notif.isRead) {
+      try {
+        await api.patch(`/notifications/${notif._id}/read`);
+        setNotifications((prev) =>
+          prev.map((n) => (n._id === notif._id ? { ...n, isRead: true } : n))
+        );
+        setUnreadCount((c) => Math.max(0, c - 1));
+        window.dispatchEvent(new Event('notifications:updated'));
+      } catch {
+        // non-blocking
+      }
+    }
+    if (notif.link) {
+      navigate(notif.link);
+    }
+  };
+
+  const formatTime = (dateStr) => {
+    if (!dateStr) return '';
+    return new Date(dateStr).toLocaleString('en-PK', {
+      dateStyle: 'medium',
+      timeStyle: 'short'
+    });
   };
 
   return (
@@ -85,86 +120,117 @@ const NotificationsPage = () => {
           <h1 className="text-2xl sm:text-3xl font-serif font-bold text-chocolate flex items-center gap-2.5">
             <Bell className="w-7 h-7 text-caramel" />
             <span>Notifications & Alerts</span>
+            {unreadCount > 0 && (
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-rose-500 text-white font-sans font-bold">
+                {unreadCount} unread
+              </span>
+            )}
           </h1>
           <p className="text-xs text-bakery-600 mt-0.5">
-            Real-time updates regarding bakery preparations, bids, and order tracking.
+            Updates on orders, followed bakers, custom request bids, and account status.
           </p>
         </div>
 
-        {unreadCount > 0 && (
-          <motion.button
-            whileHover={{ scale: 1.03 }}
-            whileTap={buttonTap}
-            onClick={markAllRead}
-            className="btn-secondary text-xs py-1.5 px-3 self-start sm:self-auto inline-flex items-center gap-1.5 shadow-xs"
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={fetchNotifications}
+            disabled={isLoading}
+            className="btn-secondary text-xs py-1.5 px-3 inline-flex items-center gap-1.5"
           >
-            <CheckCheck className="w-3.5 h-3.5 text-caramel" />
-            <span>Mark all as read</span>
-          </motion.button>
-        )}
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+
+          {unreadCount > 0 && (
+            <motion.button
+              whileHover={{ scale: 1.03 }}
+              whileTap={buttonTap}
+              type="button"
+              onClick={markAllRead}
+              className="btn-primary text-xs py-1.5 px-3 inline-flex items-center gap-1.5 shadow-xs"
+            >
+              <CheckCheck className="w-3.5 h-3.5" />
+              <span>Mark all read</span>
+            </motion.button>
+          )}
+        </div>
       </div>
 
-      <motion.div
-        variants={staggerContainer(0.05)}
-        initial="hidden"
-        animate="visible"
-        className="space-y-3"
-      >
-        <AnimatePresence>
+      {error && (
+        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2.5">
+          <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {isLoading ? (
+        <div className="py-16 text-center text-xs text-bakery-500">
+          Loading notifications...
+        </div>
+      ) : notifications.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-bakery-200 py-16 px-4 text-center space-y-2 shadow-xs">
+          <Bell className="w-9 h-9 text-bakery-300 mx-auto" />
+          <h3 className="text-base font-serif font-bold text-chocolate">
+            You have no notifications
+          </h3>
+          <p className="text-xs text-bakery-500">
+            When orders, bids, or followed bakers have updates, they will appear here.
+          </p>
+        </div>
+      ) : (
+        <motion.div
+          variants={staggerContainer(0.04)}
+          initial="hidden"
+          animate="visible"
+          className="space-y-2.5"
+        >
           {notifications.map((notif) => {
-            const Icon = notif.icon;
+            const Icon = getNotificationIcon(notif.type);
             return (
-              <motion.div
-                key={notif.id}
+              <motion.button
+                key={notif._id}
                 variants={staggerItem}
-                layout
-                onClick={() => markSingleRead(notif.id)}
-                className={`p-4 sm:p-5 rounded-xl border transition-all cursor-pointer ${
-                  notif.unread
-                    ? 'bg-amber-50/70 border-caramel/40 shadow-xs'
+                type="button"
+                onClick={() => handleOpenNotification(notif)}
+                className={`w-full text-left p-4 rounded-2xl border transition-all flex items-start gap-3.5 cursor-pointer ${
+                  !notif.isRead
+                    ? 'bg-amber-50/70 border-caramel/40 shadow-xs hover:bg-amber-50'
                     : 'bg-white border-bakery-200 hover:border-bakery-300'
                 }`}
               >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3.5">
-                    <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
-                        notif.unread
-                          ? 'bg-amber-100 text-amber-900 border-amber-300'
-                          : 'bg-bakery-100 text-chocolate border-bakery-200'
-                      }`}
-                    >
-                      <Icon className="w-5 h-5 text-caramel" />
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-bold text-chocolate text-sm">{notif.title}</h3>
-                        {notif.unread && (
-                          <span className="w-2 h-2 rounded-full bg-caramel animate-pulse" />
-                        )}
-                      </div>
-                      <p className="text-xs text-bakery-700 leading-relaxed">
-                        {notif.message}
-                      </p>
-                      <span className="text-[10px] text-bakery-400 block pt-1">
-                        {notif.time}
-                      </span>
-                    </div>
-                  </div>
-
-                  <Link
-                    to={notif.link}
-                    className="text-xs text-caramel hover:text-caramel-dark font-semibold shrink-0"
-                  >
-                    View →
-                  </Link>
+                <div
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                    !notif.isRead
+                      ? 'bg-caramel text-white'
+                      : 'bg-bakery-100 text-bakery-600'
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
                 </div>
-              </motion.div>
+
+                <div className="flex-1 min-w-0 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-chocolate truncate">
+                      {notif.title}
+                    </h3>
+                    {!notif.isRead && (
+                      <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
+                    )}
+                  </div>
+                  <p className="text-xs text-bakery-700 leading-relaxed">
+                    {notif.message}
+                  </p>
+                  <p className="text-[11px] text-bakery-400 flex items-center gap-1 pt-0.5">
+                    <Clock className="w-3 h-3" />
+                    <span>{formatTime(notif.createdAt)}</span>
+                  </p>
+                </div>
+              </motion.button>
             );
           })}
-        </AnimatePresence>
-      </motion.div>
+        </motion.div>
+      )}
     </div>
   );
 };

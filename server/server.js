@@ -11,6 +11,10 @@ import categoryRoutes from './routes/categoryRoutes.js';
 import itemRoutes from './routes/itemRoutes.js';
 import cartRoutes from './routes/cartRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
+import walletRoutes from './routes/walletRoutes.js';
+import followRoutes from './routes/followRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
+import customRequestRoutes from './routes/customRequestRoutes.js';
 
 // ES Module directory resolution
 const __filename = fileURLToPath(import.meta.url);
@@ -67,6 +71,10 @@ app.use('/api/categories', categoryRoutes);
 app.use('/api/items', itemRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/wallet', walletRoutes);
+app.use('/api/follows', followRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/custom-requests', customRequestRoutes);
 
 // 404 handler for undefined API routes
 app.use('/api/*', (req, res) => {

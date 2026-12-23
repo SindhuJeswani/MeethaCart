@@ -3,8 +3,10 @@ import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import api from '../../services/api';
 import ItemCard from '../../components/items/ItemCard';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { Store, Calendar, CheckCircle2, Copy, ShoppingBag, ArrowLeft, RefreshCw } from 'lucide-react';
+import { FEATURES } from '../../config/features';
+import { Store, Calendar, CheckCircle2, Copy, ShoppingBag, ArrowLeft, RefreshCw, UserPlus, UserCheck, Users } from 'lucide-react';
 import { staggerContainer, buttonTap, TIMING, EASING } from '../../animations/motion';
 
 const SellerPublicProfile = () => {
@@ -14,6 +16,10 @@ const SellerPublicProfile = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [followerCount, setFollowerCount] = useState(0);
+  const [followLoading, setFollowLoading] = useState(false);
+  const { user, isAuthenticated } = useAuth();
   const toast = useToast();
 
   useEffect(() => {
@@ -32,10 +38,60 @@ const SellerPublicProfile = () => {
       }
     };
 
+    const fetchFollowInfo = async () => {
+      if (!FEATURES.SELLER_FOLLOW || !id) return;
+      try {
+        if (isAuthenticated && user?.role === 'buyer') {
+          const res = await api.get(`/follows/status/${id}`);
+          if (res.data?.success) {
+            setIsFollowing(Boolean(res.data.isFollowing));
+            setFollowerCount(res.data.followerCount || 0);
+          }
+        } else {
+          const res = await api.get(`/follows/count/${id}`);
+          if (res.data?.success) {
+            setFollowerCount(res.data.followerCount || 0);
+          }
+        }
+      } catch {
+        // non-blocking
+      }
+    };
+
     if (id) {
       fetchSeller();
+      fetchFollowInfo();
     }
-  }, [id]);
+  }, [id, isAuthenticated, user?.role]);
+
+  const handleToggleFollow = async () => {
+    if (!isAuthenticated || user?.role !== 'buyer') {
+      toast.info('Please sign in as a buyer to follow bakers.');
+      return;
+    }
+    try {
+      setFollowLoading(true);
+      if (isFollowing) {
+        const res = await api.delete(`/follows/${id}`);
+        if (res.data?.success) {
+          setIsFollowing(false);
+          setFollowerCount(res.data.followerCount ?? Math.max(0, followerCount - 1));
+          toast.success('Unfollowed baker.');
+        }
+      } else {
+        const res = await api.post(`/follows/${id}`);
+        if (res.data?.success) {
+          setIsFollowing(true);
+          setFollowerCount(res.data.followerCount ?? followerCount + 1);
+          toast.success(res.data.message || 'Following baker!');
+        }
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Unable to update follow status.');
+    } finally {
+      setFollowLoading(false);
+    }
+  };
 
   const handleCopyLink = () => {
     if (navigator.clipboard) {
@@ -108,7 +164,30 @@ const SellerPublicProfile = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 self-start sm:self-auto">
+          <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+            {FEATURES.SELLER_FOLLOW && (
+              <span className="inline-flex items-center gap-1.5 text-xs px-3 py-2 rounded-xl bg-white/10 text-amber-200 border border-white/15">
+                <Users className="w-3.5 h-3.5" />
+                <span>{followerCount} follower{followerCount !== 1 ? 's' : ''}</span>
+              </span>
+            )}
+            {FEATURES.SELLER_FOLLOW && (!user || user.role === 'buyer') && (
+              <motion.button
+                whileHover={{ scale: 1.04 }}
+                whileTap={buttonTap}
+                type="button"
+                disabled={followLoading}
+                onClick={handleToggleFollow}
+                className={`text-xs py-2 px-4 rounded-xl font-bold inline-flex items-center gap-1.5 shadow-xs transition-all cursor-pointer ${
+                  isFollowing
+                    ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 hover:bg-emerald-500/30'
+                    : 'bg-amber-400 hover:bg-amber-300 text-chocolate'
+                }`}
+              >
+                {isFollowing ? <UserCheck className="w-3.5 h-3.5" /> : <UserPlus className="w-3.5 h-3.5" />}
+                <span>{isFollowing ? 'Following' : 'Follow Baker'}</span>
+              </motion.button>
+            )}
             <motion.button
               whileHover={{ scale: 1.04 }}
               whileTap={buttonTap}

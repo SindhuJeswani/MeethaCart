@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
 import { otpService } from '../services/otpService.js';
+import { getOrCreateWallet } from '../services/walletService.js';
 import {
   isValidEmailFormat,
   checkDomainTypo,
@@ -267,6 +268,10 @@ export const verifyOtp = async (req, res) => {
 
     user.isVerified = true;
     await user.save();
+
+    if (user.role === 'buyer' || user.role === 'seller') {
+      await getOrCreateWallet(user._id);
+    }
 
     const token = generateToken(user);
 

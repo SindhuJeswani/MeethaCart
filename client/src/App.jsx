@@ -55,6 +55,8 @@ import CategoryManager from './pages/admin/CategoryManager';
 import UserList from './pages/admin/UserList';
 import ItemReviews from './pages/admin/ItemReviews';
 import OrdersPlaceholder from './pages/admin/OrdersPlaceholder';
+import AdminModeration from './pages/admin/AdminModeration';
+import AdminSettings from './pages/admin/AdminSettings';
 
 // 404 Not Found Page
 import NotFound from './pages/NotFound';
@@ -68,6 +70,7 @@ import SellerOrders from './pages/seller/SellerOrders';
 import WalletPage from './pages/buyer/WalletPage';
 import NotificationsPage from './pages/buyer/NotificationsPage';
 import CustomRequestsPage from './pages/buyer/CustomRequestsPage';
+import SellerCustomRequests from './pages/seller/SellerCustomRequests';
 
 // Visitor Entry point: handles first-time vs returning guest vs logged-in user
 const IndexRoute = () => {
@@ -190,15 +193,43 @@ function AppContent() {
                 />
                 <Route
                   path="/wallet"
-                  element={FEATURES.WALLET_AND_PAYMENTS ? <WalletPage /> : <NotFound />}
+                  element={
+                    FEATURES.WALLET_AND_PAYMENTS ? (
+                      <ProtectedRoute allowedRoles={['buyer', 'seller']}>
+                        <WalletPage />
+                      </ProtectedRoute>
+                    ) : <NotFound />
+                  }
                 />
                 <Route
                   path="/notifications"
-                  element={FEATURES.NOTIFICATIONS ? <NotificationsPage /> : <NotFound />}
+                  element={
+                    FEATURES.NOTIFICATIONS ? (
+                      <ProtectedRoute allowedRoles={['buyer', 'seller', 'admin']}>
+                        <NotificationsPage />
+                      </ProtectedRoute>
+                    ) : <NotFound />
+                  }
                 />
                 <Route
                   path="/custom-requests"
-                  element={FEATURES.CUSTOM_REQUESTS_BIDDING ? <CustomRequestsPage /> : <NotFound />}
+                  element={
+                    FEATURES.CUSTOM_REQUESTS_BIDDING ? (
+                      <ProtectedRoute allowedRoles={['buyer']}>
+                        <CustomRequestsPage />
+                      </ProtectedRoute>
+                    ) : <NotFound />
+                  }
+                />
+                <Route
+                  path="/seller/custom-requests"
+                  element={
+                    FEATURES.CUSTOM_REQUESTS_BIDDING ? (
+                      <ProtectedRoute allowedRoles={['seller', 'admin']}>
+                        <SellerCustomRequests />
+                      </ProtectedRoute>
+                    ) : <NotFound />
+                  }
                 />
 
                 {/* ── Protected Buyer Routes (Milestone 3) ── */}
@@ -300,6 +331,22 @@ function AppContent() {
                   element={
                     <ProtectedRoute allowedRoles={['admin']}>
                       <OrdersPlaceholder />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/moderation"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminModeration />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/settings"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminSettings />
                     </ProtectedRoute>
                   }
                 />

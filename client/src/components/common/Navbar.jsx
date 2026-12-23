@@ -3,6 +3,8 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
+import { useToast } from '../../context/ToastContext';
+import api from '../../services/api';
 import Container from './Container';
 import Logo from './Logo';
 import RoleChoiceModal from './RoleChoiceModal';
@@ -18,13 +20,18 @@ import {
   Package,
   ShieldCheck,
   Compass,
-  Home
+  Home,
+  Wallet,
+  Bell,
+  Sparkles
 } from 'lucide-react';
+import { FEATURES } from '../../config/features';
 import { buttonTap, TIMING, EASING } from '../../animations/motion';
 
 const Navbar = () => {
   const { user, logout, isAuthenticated } = useAuth();
   const { cartCount } = useCart();
+  const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -32,7 +39,46 @@ const Navbar = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [showRoleModal, setShowRoleModal] = useState(false);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const prevUnreadRef = useRef(0);
   const userMenuRef = useRef(null);
+
+  // Poll unread notifications & show real-time toast popups when new ones arrive
+  useEffect(() => {
+    if (!isAuthenticated || !FEATURES.NOTIFICATIONS) {
+      setUnreadNotifications(0);
+      prevUnreadRef.current = 0;
+      return;
+    }
+
+    let active = true;
+    const fetchUnread = async (showPopup = false) => {
+      try {
+        const res = await api.get('/notifications');
+        if (!active || !res.data?.success) return;
+        const count = res.data.unreadCount || 0;
+        if (showPopup && count > prevUnreadRef.current && res.data.notifications?.[0]) {
+          const latest = res.data.notifications[0];
+          toast.info(`${latest.title}: ${latest.message}`);
+        }
+        prevUnreadRef.current = count;
+        setUnreadNotifications(count);
+      } catch {
+        // silent
+      }
+    };
+
+    fetchUnread(false);
+    const interval = setInterval(() => fetchUnread(true), 15000);
+    const onUpdated = () => fetchUnread(false);
+    window.addEventListener('notifications:updated', onUpdated);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+      window.removeEventListener('notifications:updated', onUpdated);
+    };
+  }, [isAuthenticated]);
 
   // Close user dropdown when clicking outside
   useEffect(() => {
@@ -156,6 +202,27 @@ const Navbar = () => {
               <span>Browse Items</span>
             </Link>
 
+            {/* Notifications Bell (authenticated users) */}
+            {isAuthenticated && FEATURES.NOTIFICATIONS && (
+              <Link
+                to="/notifications"
+                className={`relative inline-flex items-center justify-center p-2 rounded-full transition-all ${
+                  isActive('/notifications')
+                    ? 'bg-white/20 text-white shadow-xs'
+                    : 'text-amber-100/90 hover:text-white hover:bg-white/10'
+                }`}
+                title="Notifications"
+                aria-label="Notifications"
+              >
+                <Bell className="w-4 h-4 text-amber-300 shrink-0" />
+                {unreadNotifications > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow-xs">
+                    {unreadNotifications > 9 ? '9+' : unreadNotifications}
+                  </span>
+                )}
+              </Link>
+            )}
+
             {/* Shopping Cart Icon (visible for guests and buyers) */}
             {(!user || user.role === 'buyer') && (
               <Link
@@ -275,6 +342,39 @@ const Navbar = () => {
                           >
                             <ShieldCheck className="w-4 h-4 text-amber-300 shrink-0" />
                             <span>Seller Approvals</span>
+                          </Link>
+                        )}
+
+                        {user?.role === 'buyer' && FEATURES.CUSTOM_REQUESTS_BIDDING && (
+                          <Link
+                            to="/custom-requests"
+                            onClick={() => setUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-amber-100 hover:text-white hover:bg-white/10 transition-colors"
+                          >
+                            <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+                            <span>Custom Requests</span>
+                          </Link>
+                        )}
+
+                        {user?.role === 'seller' && FEATURES.CUSTOM_REQUESTS_BIDDING && (
+                          <Link
+                            to="/seller/custom-requests"
+                            onClick={() => setUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-amber-100 hover:text-white hover:bg-white/10 transition-colors"
+                          >
+                            <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+                            <span>Custom Requests</span>
+                          </Link>
+                        )}
+
+                        {(user?.role === 'buyer' || user?.role === 'seller') && FEATURES.WALLET_AND_PAYMENTS && (
+                          <Link
+                            to="/wallet"
+                            onClick={() => setUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-amber-100 hover:text-white hover:bg-white/10 transition-colors"
+                          >
+                            <Wallet className="w-4 h-4 text-amber-300 shrink-0" />
+                            <span>Demo Wallet</span>
                           </Link>
                         )}
 

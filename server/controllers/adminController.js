@@ -2,6 +2,10 @@ import { User } from '../models/User.js';
 import { Category } from '../models/Category.js';
 import { Item } from '../models/Item.js';
 import { Order } from '../models/Order.js';
+import { CustomRequest } from '../models/CustomRequest.js';
+import { Bid } from '../models/Bid.js';
+import { SystemSettings } from '../models/SystemSettings.js';
+import { createNotification, notifyFollowersOfNewItem } from '../services/notificationService.js';
 
 /**
  * @desc    Get platform KPI metrics for Admin Dashboard
@@ -270,6 +274,19 @@ export const updateSellerStatus = async (req, res) => {
 
     seller.sellerStatus = status;
     await seller.save();
+
+    if (status === 'approved' || status === 'rejected') {
+      await createNotification({
+        recipient: seller._id,
+        type: 'account_status',
+        title: status === 'approved' ? 'Bakery Account Approved' : 'Bakery Account Rejected',
+        message:
+          status === 'approved'
+            ? 'Congratulations! Your baker account has been approved. You can now add bakery items and accept orders.'
+            : `Your baker application was rejected: "${seller.rejectionReason || 'Not specified'}".`,
+        link: '/seller/dashboard'
+      });
+    }
 
     return res.status(200).json({
       success: true,
@@ -612,6 +629,22 @@ export const acceptItem = async (req, res) => {
     item.reviewedAt = new Date();
     await item.save();
 
+    await item.populate('seller', 'name bakeryName');
+    const sellerName = item.seller?.bakeryName || item.seller?.name || 'A baker you follow';
+    await notifyFollowersOfNewItem({
+      sellerId: item.seller?._id || item.seller,
+      sellerName,
+      itemTitle: item.title,
+      itemId: item._id
+    });
+    await createNotification({
+      recipient: item.seller?._id || item.seller,
+      type: 'account_status',
+      title: `Item Approved: ${item.title}`,
+      message: `Your item "${item.title}" is now live on the marketplace.`,
+      link: `/items/${item._id}`
+    });
+
     return res.status(200).json({
       success: true,
       message: `Item '${item.title}' has been approved and is now live on the marketplace.`,
@@ -659,5 +692,193 @@ export const rejectItem = async (req, res) => {
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * @desc    Get custom requests & bids for admin moderation (SRS 4.35)
+ * @route   GET /api/admin/moderation
+ * @access  Protected (Admin)
+ */
+export const getModerationContent = async (req, res) => {
+  try {
+    const { search = '' } = req.query;
+    const reqQuery = { status: { $ne: 'Removed' } };
+    const bidQuery = { status: { $ne: 'Removed' } };
+
+    if (search.trim()) {
+      const regex = new RegExp(search.trim(), 'i');
+      reqQuery.$or = [{ title: regex }, { description: regex }, { occasion: regex }];
+      bidQuery.note = regex;
+    }
+
+    const [requests, bids] = await Promise.all([
+      CustomRequest.find(reqQuery)
+        .populate('buyer', 'name email')
+        .sort({ createdAt: -1 })
+        .limit(50),
+      Bid.find(bidQuery)
+        .populate('seller', 'name bakeryName email')
+        .populate('request', 'title status')
+        .sort({ createdAt: -1 })
+        .limit(50)
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      requests,
+      bids
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * @desc    Remove an inappropriate custom request with mandatory reason (SRS 4.35)
+ * @route   PATCH /api/admin/moderation/requests/:id/remove
+ * @access  Protected (Admin)
+ */
+export const removeCustomRequest = async (req, res) => {
+  try {
+    const { reason } = req.body;
+    if (!reason || !reason.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a reason for removal'
+      });
+    }
+
+    const request = await CustomRequest.findById(req.params.id);
+    if (!request) {
+      return res.status(404).json({ success: false, message: 'Custom request not found.' });
+    }
+
+    request.status = 'Removed';
+    request.removalReason = reason.trim();
+    await request.save();
+
+    await createNotification({
+      recipient: request.buyer,
+      type: 'moderation',
+      title: `Custom Request Removed: "${request.title}"`,
+      message: `An admin removed your custom request. Reason: "${request.removalReason}".`,
+      link: '/custom-requests'
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Custom request removed.',
+      request
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Server error. Content was not removed.' });
+  }
+};
+
+/**
+ * @desc    Remove an inappropriate bid with mandatory reason (SRS 4.35)
+ * @route   PATCH /api/admin/moderation/bids/:id/remove
+ * @access  Protected (Admin)
+ */
+export const removeBid = async (req, res) => {
+  try {
+    const { reason } = req.body;
+    if (!reason || !reason.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a reason for removal'
+      });
+    }
+
+    const bid = await Bid.findById(req.params.id);
+    if (!bid) {
+      return res.status(404).json({ success: false, message: 'Bid not found.' });
+    }
+
+    bid.status = 'Removed';
+    bid.removalReason = reason.trim();
+    await bid.save();
+
+    await createNotification({
+      recipient: bid.seller,
+      type: 'moderation',
+      title: 'Bid Removed by Admin',
+      message: `An admin removed your bid. Reason: "${bid.removalReason}".`,
+      link: '/seller/custom-requests'
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Bid removed.',
+      bid
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Server error. Content was not removed.' });
+  }
+};
+
+/**
+ * @desc    Get global system settings (SRS 4.34)
+ * @route   GET /api/admin/settings
+ * @access  Protected (Admin)
+ */
+export const getSystemSettings = async (req, res) => {
+  try {
+    let settings = await SystemSettings.findOne({ key: 'global' });
+    if (!settings) {
+      settings = await SystemSettings.create({ key: 'global' });
+    }
+    return res.status(200).json({ success: true, settings });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * @desc    Update global system settings (SRS 4.34)
+ * @route   PUT /api/admin/settings
+ * @access  Protected (Admin)
+ */
+export const updateSystemSettings = async (req, res) => {
+  try {
+    const { defaultBiddingDays, demoWalletMaxTopup, allowGuestBrowsing } = req.body;
+
+    const days = Number(defaultBiddingDays);
+    const maxTopup = Number(demoWalletMaxTopup);
+
+    if (!Number.isFinite(days) || days < 1 || days > 60) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid setting value: default bidding period must be 1–60 days.'
+      });
+    }
+
+    if (!Number.isFinite(maxTopup) || maxTopup < 100 || maxTopup > 1000000) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid setting value: demo wallet max top-up must be 100–1,000,000 PKR.'
+      });
+    }
+
+    const settings = await SystemSettings.findOneAndUpdate(
+      { key: 'global' },
+      {
+        $set: {
+          defaultBiddingDays: Math.round(days),
+          demoWalletMaxTopup: Math.round(maxTopup),
+          allowGuestBrowsing: Boolean(allowGuestBrowsing)
+        }
+      },
+      { new: true, upsert: true }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: 'System settings saved.',
+      settings
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Server error. Changes were not saved.' });
   }
 };

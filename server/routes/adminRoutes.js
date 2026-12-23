@@ -13,7 +13,12 @@ import {
   updateUserRole,
   getItemReviews,
   acceptItem,
-  rejectItem
+  rejectItem,
+  getModerationContent,
+  removeCustomRequest,
+  removeBid,
+  getSystemSettings,
+  updateSystemSettings
 } from '../controllers/adminController.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { authorize } from '../middleware/roleMiddleware.js';
@@ -44,7 +49,16 @@ router.patch('/users/:id/unblock', unblockUser);
 router.delete('/users/:id', deleteUser);
 router.patch('/users/:id/role', updateUserRole);
 
-// Orders monitoring (Milestone 2 marketplace monitoring)
+// Orders monitoring
 router.get('/orders', getAdminOrders);
+
+// Content moderation (Requests & Bids)
+router.get('/moderation', getModerationContent);
+router.patch('/moderation/requests/:id/remove', removeCustomRequest);
+router.patch('/moderation/bids/:id/remove', removeBid);
+
+// System settings
+router.get('/settings', getSystemSettings);
+router.put('/settings', updateSystemSettings);
 
 export default router;

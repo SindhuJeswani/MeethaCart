@@ -18,7 +18,8 @@ import {
   ArrowLeft,
   CheckCircle2,
   Sparkles,
-  Store
+  Store,
+  Wallet
 } from 'lucide-react';
 import { buttonTap, TIMING, EASING } from '../../animations/motion';
 
@@ -31,9 +32,32 @@ const CheckoutPage = () => {
   const [deliveryAddress, setDeliveryAddress] = useState(user?.address || '');
   const [contactNumber, setContactNumber] = useState(user?.phone || '');
   const [note, setNote] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('COD');
+  const [walletBalance, setWalletBalance] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const orderPlaced = useRef(false);
+
+  // Load buyer demo wallet balance
+  useEffect(() => {
+    let active = true;
+    const fetchWalletBalance = async () => {
+      try {
+        const res = await api.get('/wallet');
+        if (active && res.data?.success && res.data.wallet) {
+          setWalletBalance(res.data.wallet.balance ?? 0);
+        }
+      } catch {
+        // Wallet balance stays null if unable to load; server still validates on submit
+      }
+    };
+    if (isAuthenticated && user?.role === 'buyer') {
+      fetchWalletBalance();
+    }
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, user?.role]);
 
   // Synchronize address and phone if user profile updates
   useEffect(() => {
@@ -101,13 +125,18 @@ const CheckoutPage = () => {
       return;
     }
 
+    if (paymentMethod === 'Wallet' && walletBalance !== null && walletBalance < totalPrice) {
+      setErrorMessage('Insufficient wallet balance. Please add demo funds or choose Cash on Delivery.');
+      return;
+    }
+
     try {
       setIsSubmitting(true);
       const res = await api.post('/orders', {
         deliveryAddress: deliveryAddress.trim(),
         contactNumber: contactNumber.trim(),
         note: note ? note.trim() : '',
-        paymentMethod: 'COD'
+        paymentMethod
       });
 
       if (res.data?.success && res.data.orders) {
@@ -149,7 +178,7 @@ const CheckoutPage = () => {
           <span>Checkout & Delivery Details</span>
         </h1>
         <p className="text-xs text-bakery-600 mt-0.5">
-          Provide your delivery address and contact information. Cash on Delivery is confirmed at doorstep.
+          Provide your delivery address and choose Cash on Delivery (COD) or your Demo Wallet.
         </p>
       </div>
 
@@ -226,29 +255,93 @@ const CheckoutPage = () => {
               </div>
             </div>
 
-            {/* Payment Method Card: COD Only */}
+            {/* Payment Method Card: COD or Demo Wallet */}
             <div className="bg-white rounded-2xl border border-bakery-200 p-6 shadow-warm space-y-4">
               <h2 className="font-serif font-bold text-chocolate text-base flex items-center gap-2 border-b border-bakery-100 pb-3">
                 <DollarSign className="w-5 h-5 text-caramel" />
                 <span>Payment Method</span>
               </h2>
 
-              <div className="p-4 rounded-xl border-2 border-caramel bg-amber-50/70 shadow-xs flex items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-base">💵</span>
-                    <h3 className="font-bold text-chocolate text-sm">Cash on Delivery (COD)</h3>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 uppercase">
-                      Default
-                    </span>
+              <div className="space-y-3">
+                {/* COD Option */}
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('COD')}
+                  className={`w-full text-left p-4 rounded-xl border-2 transition-all flex items-start justify-between gap-3 cursor-pointer ${
+                    paymentMethod === 'COD'
+                      ? 'border-caramel bg-amber-50/70 shadow-xs'
+                      : 'border-bakery-200 bg-white hover:bg-bakery-50/60'
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-base">💵</span>
+                      <h3 className="font-bold text-chocolate text-sm">Cash on Delivery (COD)</h3>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 uppercase">
+                        Default
+                      </span>
+                    </div>
+                    <p className="text-xs text-bakery-700 leading-relaxed">
+                      Pay in cash directly to the delivery courier when your fresh treats arrive at your doorstep.
+                    </p>
                   </div>
-                  <p className="text-xs text-bakery-700 leading-relaxed">
-                    Pay in exact cash directly to the delivery courier when your fresh handmade treats arrive at your doorstep.
-                  </p>
-                </div>
-                <div className="w-5 h-5 rounded-full border-2 border-caramel bg-caramel flex items-center justify-center shrink-0 mt-0.5">
-                  <div className="w-2 h-2 rounded-full bg-white" />
-                </div>
+                  <div
+                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${
+                      paymentMethod === 'COD'
+                        ? 'border-caramel bg-caramel'
+                        : 'border-bakery-300 bg-white'
+                    }`}
+                  >
+                    {paymentMethod === 'COD' && <div className="w-2 h-2 rounded-full bg-white" />}
+                  </div>
+                </button>
+
+                {/* Demo Wallet Option */}
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('Wallet')}
+                  className={`w-full text-left p-4 rounded-xl border-2 transition-all flex items-start justify-between gap-3 cursor-pointer ${
+                    paymentMethod === 'Wallet'
+                      ? 'border-caramel bg-amber-50/70 shadow-xs'
+                      : 'border-bakery-200 bg-white hover:bg-bakery-50/60'
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Wallet className="w-4 h-4 text-caramel" />
+                      <h3 className="font-bold text-chocolate text-sm">MeethaCart Demo Wallet</h3>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 uppercase">
+                        Demo Only
+                      </span>
+                    </div>
+                    <p className="text-xs text-bakery-700 leading-relaxed">
+                      Pay instantly using your internal demo wallet balance. Rejected orders are refunded automatically.
+                    </p>
+                    <div className="pt-1 flex items-center gap-3 text-xs">
+                      <span className="font-semibold text-chocolate">
+                        Available: Rs. {walletBalance === null ? '...' : walletBalance.toLocaleString()}
+                      </span>
+                      {walletBalance !== null && walletBalance < totalPrice && (
+                        <Link
+                          to="/wallet"
+                          onClick={(e) => e.stopPropagation()}
+                          className="text-caramel hover:underline font-bold"
+                        >
+                          Insufficient balance — Add Demo Funds
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                  <div
+                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${
+                      paymentMethod === 'Wallet'
+                        ? 'border-caramel bg-caramel'
+                        : 'border-bakery-300 bg-white'
+                    }`}
+                  >
+                    {paymentMethod === 'Wallet' && <div className="w-2 h-2 rounded-full bg-white" />}
+                  </div>
+                </button>
               </div>
 
               <div className="p-3 bg-amber-50 rounded-lg border border-amber-200/80 flex items-center gap-2.5 text-xs text-amber-900">

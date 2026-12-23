@@ -17,8 +17,11 @@ import {
   Package,
   XCircle,
   ChevronRight,
-  RefreshCw
+  RefreshCw,
+  Store,
+  UserMinus
 } from 'lucide-react';
+import { FEATURES } from '../../config/features';
 import { fadeUp, buttonTap, TIMING, EASING } from '../../animations/motion';
 
 const BuyerDashboard = () => {
@@ -42,6 +45,34 @@ const BuyerDashboard = () => {
   const [isLoadingOrders, setIsLoadingOrders] = useState(true);
   const [ordersError, setOrdersError] = useState('');
 
+  // Followed Bakers State (M7)
+  const [followedSellers, setFollowedSellers] = useState([]);
+  const [isLoadingFollowing, setIsLoadingFollowing] = useState(false);
+
+  const fetchFollowedSellers = async () => {
+    if (!FEATURES.SELLER_FOLLOW) return;
+    try {
+      setIsLoadingFollowing(true);
+      const res = await api.get('/follows/my-following');
+      if (res.data?.success) {
+        setFollowedSellers(res.data.sellers || []);
+      }
+    } catch {
+      // non-blocking
+    } finally {
+      setIsLoadingFollowing(false);
+    }
+  };
+
+  const handleUnfollow = async (sellerId) => {
+    try {
+      await api.delete(`/follows/${sellerId}`);
+      setFollowedSellers((prev) => prev.filter((s) => s._id !== sellerId));
+    } catch {
+      // silent
+    }
+  };
+
   const fetchOrders = async () => {
     try {
       setIsLoadingOrders(true);
@@ -59,6 +90,7 @@ const BuyerDashboard = () => {
 
   useEffect(() => {
     fetchOrders();
+    fetchFollowedSellers();
   }, []);
 
   const handleSaveProfile = async (e) => {
@@ -190,6 +222,25 @@ const BuyerDashboard = () => {
           <User className="w-4 h-4" />
           <span>Profile & Preferences</span>
         </button>
+
+        {FEATURES.SELLER_FOLLOW && (
+          <button
+            onClick={() => setActiveTab('following')}
+            className={`px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-colors ${
+              activeTab === 'following'
+                ? 'bg-[#1C2B5E] text-white shadow-xs'
+                : 'text-bakery-600 hover:text-bakery-900 bg-white border border-bakery-200'
+            }`}
+          >
+            <Store className="w-4 h-4" />
+            <span>Followed Bakers</span>
+            {followedSellers.length > 0 && (
+              <span className="ml-1 text-xs px-2 py-0.5 rounded-full bg-amber-100 text-chocolate font-bold">
+                {followedSellers.length}
+              </span>
+            )}
+          </button>
+        )}
       </div>
 
       {/* Orders Tab Content (M6 Order History) */}
@@ -510,6 +561,64 @@ const BuyerDashboard = () => {
               </motion.button>
             </div>
           </form>
+        </motion.div>
+      )}
+
+      {/* Followed Bakers Tab Content (M7) */}
+      {activeTab === 'following' && FEATURES.SELLER_FOLLOW && (
+        <motion.div variants={fadeUp} initial="hidden" animate="visible" className="space-y-4">
+          {isLoadingFollowing ? (
+            <div className="py-12 text-center text-xs text-bakery-500">Loading followed bakers...</div>
+          ) : followedSellers.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-bakery-200 py-14 px-4 text-center space-y-2 shadow-xs">
+              <Store className="w-8 h-8 text-bakery-300 mx-auto" />
+              <h3 className="text-base font-serif font-bold text-chocolate">Not following any bakers yet</h3>
+              <p className="text-xs text-bakery-500">
+                Visit a baker&apos;s storefront and click &ldquo;Follow Baker&rdquo; to get notified when they list new items.
+              </p>
+              <Link to="/items" className="btn-primary inline-flex text-xs py-2 px-4 mt-2">
+                Browse Bakes
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {followedSellers.map((seller) => (
+                <div
+                  key={seller._id}
+                  className="bg-white rounded-2xl border border-bakery-200 p-5 shadow-xs flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-1">
+                    <h3 className="font-serif font-bold text-chocolate text-base">
+                      {seller.bakeryName || seller.name}
+                    </h3>
+                    <p className="text-xs text-bakery-600">
+                      Owner: {seller.name}{seller.address ? ` · ${seller.address}` : ''}
+                    </p>
+                    {seller.bio && (
+                      <p className="text-xs text-bakery-500 line-clamp-2 pt-1">{seller.bio}</p>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-bakery-100">
+                    <Link
+                      to={`/seller/${seller._id}`}
+                      className="text-xs font-bold text-caramel hover:underline inline-flex items-center gap-1"
+                    >
+                      <span>Visit Storefront</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => handleUnfollow(seller._id)}
+                      className="text-xs font-semibold text-red-600 hover:text-red-700 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <UserMinus className="w-3.5 h-3.5" />
+                      <span>Unfollow</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </motion.div>
       )}
     </div>

@@ -110,13 +110,13 @@ const orderSchema = new mongoose.Schema(
     },
     paymentMethod: {
       type: String,
-      enum: [PAYMENT_METHOD.COD],
+      enum: [PAYMENT_METHOD.COD, PAYMENT_METHOD.WALLET],
       default: PAYMENT_METHOD.COD,
       required: true
     },
     paymentStatus: {
       type: String,
-      enum: [PAYMENT_STATUS.PENDING, PAYMENT_STATUS.COLLECTED],
+      enum: [PAYMENT_STATUS.PENDING, PAYMENT_STATUS.COLLECTED, PAYMENT_STATUS.REFUNDED],
       default: PAYMENT_STATUS.PENDING,
       required: true
     },

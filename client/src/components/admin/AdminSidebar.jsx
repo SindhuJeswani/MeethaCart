@@ -8,7 +8,10 @@ import {
   Users,
   Cake,
   Shield,
-  ArrowLeft
+  ArrowLeft,
+  ShoppingBag,
+  ShieldAlert,
+  Settings
 } from 'lucide-react';
 import Logo from '../common/Logo';
 import { slideInLeft, buttonTap } from '../../animations/motion';
@@ -40,6 +43,21 @@ const AdminSidebar = ({ pendingCount = 0 }) => {
       to: '/admin/users',
       label: 'Users',
       icon: Users
+    },
+    {
+      to: '/admin/orders',
+      label: 'Orders',
+      icon: ShoppingBag
+    },
+    {
+      to: '/admin/moderation',
+      label: 'Moderation',
+      icon: ShieldAlert
+    },
+    {
+      to: '/admin/settings',
+      label: 'Settings',
+      icon: Settings
     }
   ];
 

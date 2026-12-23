@@ -8,6 +8,8 @@ import {
   PAYMENT_METHOD,
   PAYMENT_STATUS
 } from '../config/orderConstants.js';
+import { getOrCreateWallet, debitWallet, creditWallet } from '../services/walletService.js';
+import { createNotification } from '../services/notificationService.js';
 
 /**
  * Generate unique human-readable order number
@@ -42,11 +44,17 @@ export const createOrder = async (req, res) => {
       });
     }
 
-    // Payment method validation: COD only
-    if (paymentMethod && paymentMethod !== PAYMENT_METHOD.COD && paymentMethod.toLowerCase() !== 'cod') {
+    // Payment method validation: COD or Demo Wallet
+    const normalizedMethod = (paymentMethod || PAYMENT_METHOD.COD).toString().trim().toLowerCase();
+    let resolvedPaymentMethod;
+    if (normalizedMethod === 'cod') {
+      resolvedPaymentMethod = PAYMENT_METHOD.COD;
+    } else if (normalizedMethod === 'wallet') {
+      resolvedPaymentMethod = PAYMENT_METHOD.WALLET;
+    } else {
       return res.status(400).json({
         success: false,
-        message: 'Only Cash on Delivery (COD) is supported'
+        message: 'Invalid payment method. Choose Cash on Delivery (COD) or Demo Wallet.'
       });
     }
 
@@ -121,16 +129,66 @@ export const createOrder = async (req, res) => {
       });
     }
 
-    const createdOrders = [];
-
-    // Create separate order per seller
+    const sellerEntries = [];
+    let grandTotal = 0;
     for (const [sellerId, sellerItems] of itemsBySeller.entries()) {
       const totalAmount = sellerItems.reduce(
         (sum, item) => sum + item.price * item.quantity,
         0
       );
+      grandTotal += totalAmount;
+      sellerEntries.push({
+        sellerId,
+        sellerItems,
+        totalAmount,
+        orderNumber: generateOrderNumber()
+      });
+    }
 
-      const orderNumber = generateOrderNumber();
+    if (resolvedPaymentMethod === PAYMENT_METHOD.WALLET) {
+      const buyerWallet = await getOrCreateWallet(req.user._id);
+      if (buyerWallet.balance < grandTotal) {
+        return res.status(400).json({
+          success: false,
+          message: 'Insufficient wallet balance'
+        });
+      }
+    }
+
+    const createdOrders = [];
+    const debitedPayments = [];
+
+    // Create separate order per seller
+    for (const entry of sellerEntries) {
+      const { sellerId, sellerItems, totalAmount, orderNumber } = entry;
+
+      if (resolvedPaymentMethod === PAYMENT_METHOD.WALLET) {
+        const debitResult = await debitWallet({
+          userId: req.user._id,
+          amount: totalAmount,
+          description: `Order Payment #${orderNumber}`,
+          method: 'Demo Wallet',
+          orderNumber
+        });
+
+        if (!debitResult) {
+          for (const prev of debitedPayments) {
+            await creditWallet({
+              userId: req.user._id,
+              amount: prev.amount,
+              type: 'refund',
+              description: `Rollback for #${prev.orderNumber}`,
+              method: 'Order Refund',
+              orderNumber: prev.orderNumber
+            });
+          }
+          return res.status(400).json({
+            success: false,
+            message: 'Insufficient wallet balance'
+          });
+        }
+        debitedPayments.push({ amount: totalAmount, orderNumber });
+      }
 
       const order = await Order.create({
         orderNumber,
@@ -141,14 +199,20 @@ export const createOrder = async (req, res) => {
         deliveryAddress: deliveryAddress.trim(),
         contactNumber: contactNumber.trim(),
         note: note ? note.trim() : '',
-        paymentMethod: PAYMENT_METHOD.COD,
-        paymentStatus: PAYMENT_STATUS.PENDING,
+        paymentMethod: resolvedPaymentMethod,
+        paymentStatus:
+          resolvedPaymentMethod === PAYMENT_METHOD.WALLET
+            ? PAYMENT_STATUS.COLLECTED
+            : PAYMENT_STATUS.PENDING,
         status: ORDER_STATUS.PLACED,
         statusHistory: [
           {
             status: ORDER_STATUS.PLACED,
             timestamp: new Date(),
-            note: 'Order placed by buyer'
+            note:
+              resolvedPaymentMethod === PAYMENT_METHOD.WALLET
+                ? 'Order placed and paid via Demo Wallet'
+                : 'Order placed by buyer'
           }
         ],
         rejectionReason: null
@@ -174,6 +238,16 @@ export const createOrder = async (req, res) => {
     })
       .populate('seller', 'name bakeryName phone address')
       .populate('buyer', 'name email phone');
+
+    for (const o of populatedOrders) {
+      await createNotification({
+        recipient: o.seller?._id || o.seller,
+        type: 'order_update',
+        title: `New Order #${o.orderNumber}`,
+        message: `You received a new order worth Rs. ${o.totalAmount.toLocaleString()} (${o.paymentMethod}).`,
+        link: '/seller/orders'
+      });
+    }
 
     return res.status(201).json({
       success: true,
@@ -313,6 +387,14 @@ export const acceptOrder = async (req, res) => {
     await order.populate('buyer', 'name email phone');
     await order.populate('seller', 'name bakeryName phone');
 
+    await createNotification({
+      recipient: order.buyer?._id || order.buyer,
+      type: 'order_update',
+      title: `Order #${order.orderNumber} Accepted`,
+      message: `${order.seller?.bakeryName || order.seller?.name || 'The baker'} accepted your order.`,
+      link: `/orders/${order._id}`
+    });
+
     return res.status(200).json({
       success: true,
       message: 'Order accepted successfully.',
@@ -384,10 +466,37 @@ export const rejectOrder = async (req, res) => {
       }
     }
 
+    // Refund buyer's demo wallet if the rejected order was paid via Wallet
+    if (
+      order.paymentMethod === PAYMENT_METHOD.WALLET &&
+      order.paymentStatus === PAYMENT_STATUS.COLLECTED
+    ) {
+      await creditWallet({
+        userId: order.buyer,
+        amount: order.totalAmount,
+        type: 'refund',
+        description: `Order Refund #${order.orderNumber} (Rejected)`,
+        method: 'Order Refund',
+        orderId: order._id,
+        orderNumber: order.orderNumber
+      });
+      order.paymentStatus = PAYMENT_STATUS.REFUNDED;
+    }
+
     await order.save();
 
     await order.populate('buyer', 'name email phone');
     await order.populate('seller', 'name bakeryName phone');
+
+    await createNotification({
+      recipient: order.buyer?._id || order.buyer,
+      type: 'order_update',
+      title: `Order #${order.orderNumber} Rejected`,
+      message: `Your order was rejected: "${order.rejectionReason}".${
+        order.paymentStatus === PAYMENT_STATUS.REFUNDED ? ' Funds have been refunded to your demo wallet.' : ''
+      }`,
+      link: `/orders/${order._id}`
+    });
 
     return res.status(200).json({
       success: true,
@@ -511,15 +620,34 @@ export const updateOrderStatus = async (req, res) => {
       note: `Status updated to ${targetStatus}`
     });
 
-    // M5-3: When the seller marks the order "Completed", paymentStatus automatically becomes "Collected"
+    // M5/M6: Mark payment collected on completion and credit seller wallet for Wallet orders
     if (targetStatus === ORDER_STATUS.COMPLETED) {
       order.paymentStatus = PAYMENT_STATUS.COLLECTED;
+      if (order.paymentMethod === PAYMENT_METHOD.WALLET) {
+        await creditWallet({
+          userId: order.seller,
+          amount: order.totalAmount,
+          type: 'credit',
+          description: `Order Earnings #${order.orderNumber}`,
+          method: 'Order Payout',
+          orderId: order._id,
+          orderNumber: order.orderNumber
+        });
+      }
     }
 
     await order.save();
 
     await order.populate('buyer', 'name email phone');
     await order.populate('seller', 'name bakeryName phone');
+
+    await createNotification({
+      recipient: order.buyer?._id || order.buyer,
+      type: 'order_update',
+      title: `Order #${order.orderNumber} · ${targetStatus}`,
+      message: `Your order status is now ${targetStatus}.`,
+      link: `/orders/${order._id}`
+    });
 
     return res.status(200).json({
       success: true,

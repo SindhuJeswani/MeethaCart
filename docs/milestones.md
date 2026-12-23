@@ -56,6 +56,48 @@ This checklist tracks the implementation, security validations, and test evidenc
 
 ---
 
+## Milestone 4 (M4): Shopping Cart & Order Placement
+- [x] Cart Model & API (`/api/cart`: get, add, update quantity, remove, clear)
+- [x] Cart UI (`CartPage.jsx`) with live item availability & stock checks
+- [x] Multi-seller checkout splitting into separate per-seller orders (`POST /api/orders`)
+- [x] Order Confirmation Page (`OrderConfirmationPage.jsx`)
+
+---
+
+## Milestone 5 (M5): Order Tracking & History
+- [x] Strict sequential order lifecycle (`Placed -> Accepted -> Preparing -> Ready -> Completed` or `Rejected`)
+- [x] Seller Order Management (`SellerOrders.jsx`) with accept, reject (with reason & stock restore), and status progression
+- [x] Buyer Order History (`BuyerDashboard.jsx`) & Live Order Tracking (`OrderTrackingPage.jsx`)
+- [x] M1–M6 automated verification suite (`server/scripts/verifyM1toM6.js`)
+
+---
+
+## Milestone 6 (M6): COD & Internal/Demo Wallet Payment
+- [x] Wallet Model & Service (`Wallet.js`, `walletService.js`) auto-created for buyer & seller accounts
+- [x] Wallet API (`/api/wallet`, `/api/wallet/topup`) with positive/cap validation & transaction history
+- [x] Checkout payment selector (`COD` vs `Wallet`) with insufficient balance guard
+- [x] Automatic wallet refund on rejected `Wallet` orders & seller payout on completed `Wallet` orders
+- [x] Demo-only notice, protected `/wallet` route, and Navbar link (`verifyWalletM6.js`: 14/14 passing)
+
+---
+
+## Remaining Tasks (FYP-I & FYP-II)
+
+### Completed FYP-I Scope (M7, M8 & Admin)
+- [x] **M7 — Seller Follow/Subscribe & Notifications** (`SELLER_FOLLOW`, `NOTIFICATIONS` in `features.js`, SRS 4.22–4.23)
+- [x] **M8 — Custom Order Bidding with Picture Upload** (`CUSTOM_REQUESTS_BIDDING` in `features.js`, SRS 4.24–4.26)
+- [x] **Admin Full Orders, Moderation & Settings** (Platform Orders view, request/bid moderation with mandatory reason, system settings — SRS 4.34–4.35)
+
+### FYP-II Scope (Future)
+- [ ] **Bilingual Chat with Auto Translation** (`MESSAGES_AND_CHAT`, SRS 4.27)
+- [ ] **Seller Class Scheduling & Customer Class Booking** (`CLASSES_AND_WORKSHOPS`, SRS 4.28–4.29)
+- [ ] **Ratings, Reviews & Seller Badges** (`REVIEWS_AND_RATINGS`, SRS 4.30–4.31)
+- [ ] **Sales Analytics Dashboard** (`ANALYTICS_AND_FORECASTING`, SRS 4.32)
+- [ ] **Demand Forecasting (Seller)** (`ANALYTICS_AND_FORECASTING`, SRS 4.33)
+- [ ] **Final Integration, E2E Testing & Defense Documentation**
+
+---
+
 ## Seed Data & Testing Checklist
 - [x] Database Seeder Script:
   - [x] 1 Admin (Dedicated env-configured account)
