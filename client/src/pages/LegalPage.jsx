@@ -22,7 +22,7 @@ const policies = {
         title: 'Orders and payment',
         paragraphs: [
           'Item availability, preparation times, and fulfillment are managed by the seller. Review the item and order details before submitting an order, and provide a delivery address and contact number that can be used to coordinate delivery.',
-          'The payment method available for an order is shown during checkout. MeethaCart supports Cash on Delivery and a demo wallet. The demo wallet is for demonstration only and does not use real money.'
+          'You choose how to pay at checkout: Cash on Delivery or the MeethaCart wallet. The wallet does not use real money.'
         ]
       },
       {
@@ -95,10 +95,9 @@ const LegalPage = ({ type }) => {
 
   return (
     <section className="page-container py-8 sm:py-12">
-      <article className="mx-auto max-w-3xl">
+      <article className="max-w-3xl">
         <header className="mb-6 sm:mb-8">
-          <p className="section-eyebrow mb-2">MeethaCart policies</p>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-chocolate">
+          <h1 className="page-title">
             {policy.title}
           </h1>
           <p className="mt-3 text-sm sm:text-base leading-relaxed text-bakery-700">

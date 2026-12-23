@@ -9,17 +9,12 @@ import {
   Edit2,
   Trash2,
   X,
-  Layers,
   Cake,
-  RefreshCw,
-  AlertCircle,
-  CheckCircle2
+  AlertCircle
 } from 'lucide-react';
 import {
-  fadeUp,
   staggerContainer,
   staggerItem,
-  cardHover,
   buttonTap,
   modalBackdrop,
   modalIn,
@@ -41,7 +36,7 @@ const CategoryManager = () => {
     try {
       setIsLoading(true);
       setError('');
-      const res = await api.get('/categories');
+      const res = await api.get('/categories/admin/all');
       if (res.data?.success) {
         setCategories(res.data.categories || []);
       }
@@ -80,24 +75,24 @@ const CategoryManager = () => {
     try {
       setIsSubmitting(true);
       if (editingCategory) {
-        const res = await api.put(`/admin/categories/${editingCategory._id}`, formData);
+        const res = await api.put(`/categories/${editingCategory._id}`, formData);
         if (res.data?.success) {
-          toast.success('Category updated successfully.');
+          toast.success('Category saved.');
           setCategories((prev) =>
-            prev.map((c) => (c._id === editingCategory._id ? res.data.category : c))
+            prev.map((c) => (c._id === editingCategory._id ? { ...c, ...res.data.category } : c))
           );
           setIsModalOpen(false);
         }
       } else {
-        const res = await api.post('/admin/categories', formData);
+        const res = await api.post('/categories', formData);
         if (res.data?.success) {
-          toast.success('Category created successfully.');
+          toast.success('Category added.');
           setCategories((prev) => [res.data.category, ...prev]);
           setIsModalOpen(false);
         }
       }
     } catch (err) {
-      toast.error(err.message || 'Operation failed.');
+      toast.error(err.message || 'Something went wrong. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -105,7 +100,7 @@ const CategoryManager = () => {
 
   const handleDelete = async (cat) => {
     if (cat.itemCount > 0) {
-      alert(`Category "${cat.name}" has ${cat.itemCount} listing(s) assigned to it. Please reassign or remove these listings before deleting this category.`);
+      alert(`Category "${cat.name}" has ${cat.itemCount} item(s) in it. Move or delete those items first.`);
       return;
     }
 
@@ -115,7 +110,7 @@ const CategoryManager = () => {
     if (!confirmDelete) return;
 
     try {
-      const res = await api.delete(`/admin/categories/${cat._id}`);
+      const res = await api.delete(`/categories/${cat._id}`);
       if (res.data?.success) {
         toast.success(`Category "${cat.name}" deleted.`);
         setCategories((prev) => prev.filter((c) => c._id !== cat._id));
@@ -126,29 +121,27 @@ const CategoryManager = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col md:flex-row bg-bakery-50 min-h-[calc(100vh-64px)]">
+    <div className="flex-1 flex flex-col md:flex-row">
       <AdminSidebar />
 
-      <main className="flex-1 p-6 md:p-10 max-w-6xl space-y-6 overflow-y-auto">
+      <main className="admin-main">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: TIMING.normal, ease: EASING.out }}
-          className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-bakery-200/80 pb-5"
+          className="page-head"
         >
           <div>
-            <span className="section-eyebrow">Catalog</span>
-            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-chocolate mt-0.5">
+            <h1 className="page-title">
               Categories
             </h1>
           </div>
 
           <motion.button
-            whileHover={{ scale: 1.03 }}
             whileTap={buttonTap}
             onClick={openAddModal}
-            className="btn-primary text-xs font-semibold py-2.5 px-4 self-start sm:self-auto flex items-center gap-1.5 shadow-md"
+            className="btn-primary self-start sm:self-auto"
           >
             <Plus className="w-4 h-4" />
             <span>Add Category</span>
@@ -164,7 +157,7 @@ const CategoryManager = () => {
 
         {/* Categories Grid */}
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <div key={i} className="card-bakery p-5 h-44 skeleton skeleton-shimmer rounded-xl" />
             ))}
@@ -178,11 +171,11 @@ const CategoryManager = () => {
             <FolderTree className="w-12 h-12 text-bakery-300 mx-auto mb-2" />
             <h3 className="font-serif font-bold text-chocolate text-lg">No Categories Found</h3>
             <p className="text-xs text-bakery-500 mt-1 max-w-sm mx-auto">
-              Get started by creating your first product category.
+              Add your first category to get started.
             </p>
-            <button onClick={openAddModal} className="btn-primary text-xs py-2 px-4 mt-4 inline-flex">
+            <button onClick={openAddModal} className="btn-primary mt-4">
               <Plus className="w-3.5 h-3.5" />
-              <span>Add First Category</span>
+              <span>Add Category</span>
             </button>
           </motion.div>
         ) : (
@@ -190,7 +183,7 @@ const CategoryManager = () => {
             variants={staggerContainer(0.06)}
             initial="hidden"
             animate="visible"
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+            className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4"
           >
             <AnimatePresence>
               {categories.map((cat) => (
@@ -198,37 +191,36 @@ const CategoryManager = () => {
                   key={cat._id}
                   layout
                   variants={staggerItem}
-                  whileHover={cardHover}
                   exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
-                  className="card-bakery p-5 flex flex-col justify-between border-bakery-200 transition-shadow"
+                  className="card-bakery p-5 flex flex-col justify-between"
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-3 mb-2">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold shadow-xs">
-                          <Cake className="w-5 h-5 text-amber-700" />
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-lg bg-[#EEF0F6] text-chocolate flex items-center justify-center shrink-0">
+                          <Cake className="w-5 h-5" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <h3 className="font-serif font-bold text-chocolate text-base leading-tight">
                             {cat.name}
                           </h3>
-                          <span className="text-[11px] font-mono text-bakery-500 block">
+                          <span className="text-xs text-bakery-600 block truncate">
                             /{cat.slug}
                           </span>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center shrink-0 -mr-2">
                         <button
                           onClick={() => openEditModal(cat)}
-                          className="p-1.5 rounded-lg text-bakery-500 hover:text-amber-800 hover:bg-amber-100 transition-colors"
+                          className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-chocolate hover:bg-bakery-100 transition-colors"
                           title="Edit category"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleDelete(cat)}
-                          className="p-1.5 rounded-lg text-bakery-500 hover:text-rose-700 hover:bg-rose-100 transition-colors"
+                          className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-rose-700 hover:bg-rose-50 transition-colors"
                           title="Delete category"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -236,17 +228,17 @@ const CategoryManager = () => {
                       </div>
                     </div>
 
-                    <p className="text-xs text-bakery-600 line-clamp-2 mt-2 leading-relaxed">
-                      {cat.description || 'No description provided.'}
+                    <p className="text-sm text-bakery-600 line-clamp-2 mt-3 leading-relaxed">
+                      {cat.description || 'No description'}
                     </p>
                   </div>
 
-                  <div className="pt-4 border-t border-bakery-100 mt-4 flex items-center justify-between text-xs">
-                    <span className="text-bakery-500 font-medium">
+                  <div className="pt-3 border-t border-bakery-200 mt-4 flex items-center justify-between text-sm">
+                    <span className="text-bakery-600">
                       {cat.itemCount || 0} items
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                      className={`px-2 py-0.5 rounded-md text-xs font-semibold ${
                         cat.isActive !== false
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           : 'bg-stone-100 text-stone-600 border border-stone-200'
@@ -272,7 +264,7 @@ const CategoryManager = () => {
               animate="visible"
               exit="exit"
               onClick={() => setIsModalOpen(false)}
-              className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+              className="fixed inset-0 bg-black/50"
             />
             <motion.div
               variants={modalIn}
@@ -312,7 +304,7 @@ const CategoryManager = () => {
                     rows={3}
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    placeholder="Brief summary of items in this category..."
+                    placeholder="What kind of items go here?"
                     className="input-bakery text-xs"
                   />
                 </div>
@@ -326,7 +318,7 @@ const CategoryManager = () => {
                     className="rounded border-bakery-300 text-amber-600 focus:ring-caramel"
                   />
                   <label htmlFor="isActive" className="text-xs font-semibold text-chocolate cursor-pointer">
-                    Active (visible in marketplace filters)
+                    Active (buyers can see it)
                   </label>
                 </div>
 

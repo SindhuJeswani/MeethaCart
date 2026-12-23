@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertCircle } from 'lucide-react';
 
-export const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-bakery-700/90 mb-2';
+export const labelClass = 'block text-[11px] font-bold text-bakery-700/90 mb-2';
 
 export const inputClass = (hasError, extra = '') =>
   `input-bakery ${extra} ${hasError ? '!border-rose-500' : ''}`;

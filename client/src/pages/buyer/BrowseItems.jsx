@@ -5,21 +5,15 @@ import api from '../../services/api';
 import ItemCard from '../../components/items/ItemCard';
 import ItemFilterSidebar from '../../components/items/ItemFilterSidebar';
 import {
-  Search,
-  Filter,
   X,
   SlidersHorizontal,
-  RefreshCw,
   ShoppingBag,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
   CheckCircle2
 } from 'lucide-react';
 import {
-  fadeUp,
   staggerContainer,
-  staggerItem,
   buttonTap,
   TIMING,
   EASING
@@ -33,8 +27,6 @@ const BrowseItems = () => {
   const [sellers, setSellers] = useState([]);
   const [loadError, setLoadError] = useState('');
   const [totalCount, setTotalCount] = useState(0);
-  const [availableCount, setAvailableCount] = useState(0);
-  const [isCountLoading, setIsCountLoading] = useState(true);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
@@ -86,23 +78,6 @@ const BrowseItems = () => {
       .get('/users/sellers')
       .then((res) => setSellers(res.data?.sellers || []))
       .catch((err) => console.warn('Failed to load sellers:', err.message));
-  }, []);
-
-  // Fetch real total available count
-  useEffect(() => {
-    const fetchAvailableCount = async () => {
-      try {
-        const res = await api.get('/items?limit=1');
-        if (res.data?.success) {
-          setAvailableCount(res.data.total ?? res.data.totalCount ?? 0);
-        }
-      } catch (err) {
-        console.error('Failed to load available item count:', err);
-      } finally {
-        setIsCountLoading(false);
-      }
-    };
-    fetchAvailableCount();
   }, []);
 
   // Fetch items whenever searchParams change
@@ -206,64 +181,39 @@ const BrowseItems = () => {
     document.getElementById('items-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const handleBrowseAll = () => {
-    const nextParams = new URLSearchParams();
-    nextParams.set('page', '1');
-    nextParams.set('limit', '12');
-    setSearchParams(nextParams);
-    document.getElementById('items-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
   return (
-    <div className="w-full max-w-[1240px] mx-auto px-4 sm:px-6 py-6 md:py-8 space-y-6">
+    <div className="page-container py-8 space-y-6">
       {/* Page Title & Highlights Banner (Redundant Search Box Removed) */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: TIMING.normal, ease: EASING.out }}
-        className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-bakery-200/80 pb-5"
+        className="page-head"
       >
         <div>
-          <span className="section-eyebrow">
-            Artisanal Bakery Catalog
-          </span>
-          <h1 className="text-2xl md:text-3xl font-serif font-bold text-chocolate mt-0.5">
-            All bakery items
+          <h1 className="page-title">
+            All items
           </h1>
-          <p className="text-xs sm:text-sm text-bakery-600 mt-1">
-            Homemade treats prepared fresh by independent bakers across Pakistan.
+          <p className="text-sm text-bakery-600 mt-1">
+            Homemade by bakers across Pakistan
           </p>
         </div>
 
         {/* Marketplace Trust & Freshness Highlights */}
         <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
           <motion.button
-            whileHover={{ scale: 1.03 }}
-            whileTap={buttonTap}
-            type="button"
-            onClick={handleBrowseAll}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all border shadow-xs cursor-pointer bg-white hover:bg-amber-50 text-chocolate border-bakery-200"
-            title="Browse all available homemade treats"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-caramel shrink-0" />
-            <span>{isCountLoading ? "..." : availableCount} Homemade Treats Available</span>
-          </motion.button>
-
-          <motion.button
-            whileHover={{ scale: 1.03 }}
             whileTap={buttonTap}
             type="button"
             onClick={() => {
               updateFilter({ isEggless: !isEggless });
             }}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all border shadow-xs cursor-pointer ${
+            className={`inline-flex items-center gap-2 h-10 px-4 rounded-lg text-sm font-semibold transition-colors border cursor-pointer ${
               isEggless
-                ? 'bg-emerald-600 text-white border-emerald-700'
-                : 'bg-white hover:bg-emerald-50 text-emerald-800 border-emerald-200'
+                ? 'bg-emerald-700 text-white border-emerald-700'
+                : 'bg-white hover:bg-emerald-50 text-emerald-800 border-[#A9AFC2]'
             }`}
             title="Toggle Eggless filter"
           >
-            <span>🌿</span>
             <span>Eggless Only</span>
             {isEggless && <CheckCircle2 className="w-3.5 h-3.5 text-white" />}
           </motion.button>
@@ -347,9 +297,9 @@ const BrowseItems = () => {
         {/* Catalog Results Grid */}
         <div id="items-grid" className="flex-1 w-full space-y-4 scroll-mt-24">
           {/* Controls Bar */}
-          <div className="bg-white rounded-xl border border-bakery-200 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
             <span className="font-semibold text-chocolate">
-              {isLoading ? "..." : (totalCount || items.length)} homemade treats found
+              {isLoading ? "..." : (totalCount || items.length)} items
             </span>
 
             <div className="flex items-center gap-3 ml-auto">
@@ -506,13 +456,12 @@ const BrowseItems = () => {
                 {loadError || 'No items found. Try changing your search or filters'}
               </p>
               <motion.button
-                whileHover={{ scale: 1.03 }}
                 whileTap={buttonTap}
                 type="button"
                 onClick={handleResetFilters}
                 className="btn-primary text-xs py-1.5 px-4 inline-flex shadow-xs"
               >
-                Reset all filters
+                Clear all filters
               </motion.button>
             </motion.div>
           ) : (
@@ -558,7 +507,7 @@ const BrowseItems = () => {
                     onClick={() => {
                       handlePageChange(pNum);
                     }}
-                    className={`w-7 h-7 rounded-md text-xs font-bold transition-all ${
+                    className={`w-7 h-7 rounded-md text-xs font-bold transition-colors ${
                       page === pNum
                         ? 'bg-caramel text-white shadow-xs'
                         : 'bg-white text-chocolate border border-bakery-200 hover:bg-bakery-50'

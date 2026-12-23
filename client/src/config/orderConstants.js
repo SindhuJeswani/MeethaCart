@@ -28,10 +28,15 @@ export const NEXT_ORDER_STATUS = {
 };
 
 export const PAYMENT_METHOD = {
-  COD: 'COD'
+  COD: 'COD',
+  WALLET: 'Wallet'
 };
 
 export const PAYMENT_STATUS = {
   PENDING: 'Pending',
-  COLLECTED: 'Collected'
+  COLLECTED: 'Collected',
+  REFUNDED: 'Refunded'
 };
+
+export const paymentMethodLabel = (method) =>
+  method === PAYMENT_METHOD.WALLET ? 'Wallet' : 'Cash on Delivery';

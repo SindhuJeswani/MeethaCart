@@ -33,7 +33,7 @@ const SellerPublicProfile = () => {
           setItems(res.data.items || []);
         }
       } catch (err) {
-        setError(err.message || 'Storefront not found.');
+        setError(err.message || 'Store not found.');
       } finally {
         setIsLoading(false);
       }
@@ -77,14 +77,14 @@ const SellerPublicProfile = () => {
         if (res.data?.success) {
           setIsFollowing(false);
           setFollowerCount(res.data.followerCount ?? Math.max(0, followerCount - 1));
-          toast.success('Unfollowed baker.');
+          toast.success('You no longer follow this baker.');
         }
       } else {
         const res = await api.post(`/follows/${id}`);
         if (res.data?.success) {
           setIsFollowing(true);
           setFollowerCount(res.data.followerCount ?? followerCount + 1);
-          toast.success(res.data.message || 'Following baker!');
+          toast.success(res.data.message || 'You now follow this baker.');
         }
       }
     } catch (err) {
@@ -98,7 +98,7 @@ const SellerPublicProfile = () => {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(window.location.href);
       setCopied(true);
-      toast.success('Storefront link copied to clipboard!');
+      toast.success('Link copied.');
       setTimeout(() => setCopied(false), 2000);
     }
   };
@@ -107,7 +107,7 @@ const SellerPublicProfile = () => {
     return (
       <div className="min-h-[50vh] flex flex-col items-center justify-center gap-2">
         <RefreshCw className="w-8 h-8 text-caramel animate-spin" />
-        <p className="text-xs text-bakery-600">Loading baker storefront...</p>
+        <p className="text-xs text-bakery-600">Loading store...</p>
       </div>
     );
   }
@@ -119,7 +119,7 @@ const SellerPublicProfile = () => {
           <Store className="w-6 h-6 text-caramel" />
         </div>
         <h2 className="text-xl font-serif font-bold text-chocolate">Seller not found</h2>
-        <p className="text-xs text-bakery-600">{error || 'The requested seller profile does not exist.'}</p>
+        <p className="text-xs text-bakery-600">{error || 'This store does not exist.'}</p>
         <Link to="/" className="btn-primary inline-flex text-xs py-2 px-4 shadow-xs">
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to home</span>
@@ -133,17 +133,17 @@ const SellerPublicProfile = () => {
     : 'Recently';
 
   return (
-    <div className="page-container py-8 space-y-8">
+    <div className="page-container py-8 space-y-6">
       {/* Storefront Hero Banner */}
       <motion.div
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: TIMING.normal, ease: EASING.out }}
-        className="rounded-2xl bg-chocolate text-white overflow-hidden p-6 sm:p-8 shadow-warm"
+        className="rounded-2xl bg-chocolate text-white overflow-hidden p-5 sm:p-6"
       >
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-caramel/20 text-caramel-light font-serif font-bold text-2xl flex items-center justify-center border border-caramel/40 shadow-xs">
+            <div className="w-16 h-16 rounded-2xl bg-white/10 text-white font-serif font-bold text-2xl flex items-center justify-center shrink-0 border border-white/20">
               {seller.avatar ? (
                 <img src={imageUrl(seller.avatar)} alt="" className="w-full h-full rounded-2xl object-cover" />
               ) : (
@@ -151,18 +151,15 @@ const SellerPublicProfile = () => {
               )}
             </div>
             <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-[11px] uppercase tracking-wider text-caramel font-semibold">
-                  Home Baker Storefront
-                </span>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white leading-tight">
+                  {seller.bakeryName || `${seller.name}'s Bakery`}
+                </h1>
                 {seller.status === 'approved' && (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0" />
                 )}
               </div>
-              <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white">
-                {seller.bakeryName || `${seller.name}'s Bakery`}
-              </h1>
-              <p className="text-white/70 text-xs mt-0.5">
+              <p className="text-white/80 text-sm mt-1">
                 Owner: <strong className="text-white font-medium">{seller.name}</strong>
                 {seller.address && <span> · {seller.address}</span>}
               </p>
@@ -171,22 +168,21 @@ const SellerPublicProfile = () => {
 
           <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
             {FEATURES.SELLER_FOLLOW && (
-              <span className="inline-flex items-center gap-1.5 text-xs px-3 py-2 rounded-xl bg-white/10 text-amber-200 border border-white/15">
+              <span className="inline-flex items-center gap-1.5 text-sm text-white/80 mr-2">
                 <Users className="w-3.5 h-3.5" />
                 <span>{followerCount} follower{followerCount !== 1 ? 's' : ''}</span>
               </span>
             )}
             {FEATURES.SELLER_FOLLOW && (!user || user.role === 'buyer') && (
               <motion.button
-                whileHover={{ scale: 1.04 }}
                 whileTap={buttonTap}
                 type="button"
                 disabled={followLoading}
                 onClick={handleToggleFollow}
-                className={`text-xs py-2 px-4 rounded-xl font-bold inline-flex items-center gap-1.5 shadow-xs transition-all cursor-pointer ${
+                className={`px-5 py-2.5 rounded-lg text-sm font-semibold inline-flex items-center gap-2 border transition-colors cursor-pointer ${
                   isFollowing
-                    ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 hover:bg-emerald-500/30'
-                    : 'bg-amber-400 hover:bg-amber-300 text-chocolate'
+                    ? 'text-white border-white/40 hover:bg-white/10'
+                    : 'bg-white border-white text-chocolate hover:bg-bakery-100'
                 }`}
               >
                 {isFollowing ? <UserCheck className="w-3.5 h-3.5" /> : <UserPlus className="w-3.5 h-3.5" />}
@@ -194,27 +190,26 @@ const SellerPublicProfile = () => {
               </motion.button>
             )}
             <motion.button
-              whileHover={{ scale: 1.04 }}
               whileTap={buttonTap}
               type="button"
               onClick={handleCopyLink}
-              className="btn-secondary text-xs py-2 px-3.5 bg-white/10 hover:bg-white/20 text-white border-white/20 shadow-xs inline-flex items-center gap-1.5"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-white border border-white/40 hover:bg-white/10 transition-colors"
             >
               <Copy className="w-3.5 h-3.5" />
-              <span>{copied ? 'Link copied' : 'Share storefront'}</span>
+              <span>{copied ? 'Link copied' : 'Share'}</span>
             </motion.button>
           </div>
         </div>
 
         {/* Bio & Details Bar */}
-        <div className="mt-6 pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-white/70">
-          <p className="max-w-xl text-xs text-white/80">
-            {seller.bio || 'Independent home baker offering homemade cakes, desserts, and bakery items on MeethaCart.'}
+        <div className="mt-5 pt-4 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-white/80">
+          <p className="max-w-2xl text-white/90">
+            {seller.bio || 'Home baker on MeethaCart'}
             {seller.bakeryCategories?.length > 0 && (
-              <span className="block mt-1.5 text-white/60">{seller.bakeryCategories.join(', ')}</span>
+              <span className="block mt-1 text-white/70">{seller.bakeryCategories.join(', ')}</span>
             )}
           </p>
-          <div className="flex items-center gap-1.5 shrink-0 text-white/60">
+          <div className="flex items-center gap-1.5 shrink-0">
             <Calendar className="w-3.5 h-3.5" />
             <span>Selling since {joinedFormatted}</span>
           </div>
@@ -233,13 +228,13 @@ const SellerPublicProfile = () => {
         </div>
 
         {items.length === 0 ? (
-          <div className="bg-white rounded-xl border border-bakery-200 text-center py-14 px-4 shadow-xs">
+          <div className="card-bakery text-center py-14 px-4">
             <ShoppingBag className="w-8 h-8 text-bakery-300 mx-auto mb-2" />
             <h3 className="text-sm font-semibold text-chocolate">
               No items listed yet
             </h3>
             <p className="text-xs text-bakery-500 mt-0.5">
-              This baker has not added any public items yet.
+              This baker has not added any items yet.
             </p>
           </div>
         ) : (
@@ -247,7 +242,7 @@ const SellerPublicProfile = () => {
             variants={staggerContainer(0.04)}
             initial="hidden"
             animate="visible"
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
           >
             {items.map((item) => (
               <ItemCard key={item._id} item={item} />

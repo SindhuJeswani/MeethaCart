@@ -2,12 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
+import { shortDate } from '../../utils/dates';
 import AdminSidebar from '../../components/admin/AdminSidebar';
 import useSellerBlocking from '../../components/admin/useSellerBlocking';
 import SellerDetailModal from '../../components/admin/SellerDetailModal';
 import { useToast } from '../../context/ToastContext';
 import {
-  UserCheck,
   Search,
   CheckCircle2,
   XCircle,
@@ -16,19 +16,9 @@ import {
   Store,
   RefreshCw,
   AlertCircle,
-  Cake,
-  Eye,
-  DollarSign,
-  ShoppingBag
+  Eye
 } from 'lucide-react';
-import {
-  fadeUp,
-  staggerContainer,
-  staggerItem,
-  buttonTap,
-  TIMING,
-  EASING
-} from '../../animations/motion';
+import { buttonTap, TIMING, EASING } from '../../animations/motion';
 
 const SellerApprovals = () => {
   const [sellers, setSellers] = useState([]);
@@ -97,7 +87,7 @@ const SellerApprovals = () => {
       });
 
       if (res.data?.success) {
-        toast.success('Seller approved successfully.');
+        toast.success('Seller approved.');
         setSellers((prev) =>
           prev.map((s) => (s._id === sellerId ? { ...s, sellerStatus: 'approved', approvedAt: new Date() } : s))
         );
@@ -147,26 +137,24 @@ const SellerApprovals = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col md:flex-row bg-bakery-50 min-h-[calc(100vh-64px)]">
+    <div className="flex-1 flex flex-col md:flex-row">
       <AdminSidebar />
 
-      <main className="flex-1 p-6 md:p-10 max-w-6xl space-y-6 overflow-y-auto">
+      <main className="admin-main">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: TIMING.normal, ease: EASING.out }}
-          className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-bakery-200/80 pb-5"
+          className="page-head"
         >
           <div>
-            <span className="section-eyebrow">Seller Management</span>
-            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-chocolate mt-0.5">
+            <h1 className="page-title">
               Sellers
             </h1>
           </div>
 
           <motion.button
-            whileHover={{ scale: 1.03 }}
             whileTap={buttonTap}
             onClick={fetchSellers}
             disabled={isLoading}
@@ -185,14 +173,14 @@ const SellerApprovals = () => {
         )}
 
         {/* Filter Toolbar */}
-        <div className="card-bakery p-4 space-y-4 sm:space-y-0 sm:flex sm:items-center sm:justify-between gap-4">
+        <div className="card-bakery p-4 space-y-3 lg:space-y-0 lg:flex lg:items-center lg:justify-between gap-4">
           {/* Status Tabs with animated highlight */}
-          <div className="flex items-center gap-1.5 p-1 bg-bakery-100 rounded-xl border border-bakery-200 overflow-x-auto">
+          <div className="flex items-center gap-1.5 p-1 bg-bakery-100 rounded-xl border border-bakery-200 overflow-x-auto lg:w-auto w-fit max-w-full">
             {['all', 'pending', 'approved', 'rejected', 'blocked'].map((st) => (
               <button
                 key={st}
                 onClick={() => setStatusFilter(st)}
-                className={`relative px-3.5 py-1.5 rounded-lg text-xs font-bold capitalize transition-all whitespace-nowrap ${
+                className={`relative px-3.5 py-1.5 rounded-lg text-xs font-bold capitalize transition-colors whitespace-nowrap ${
                   statusFilter === st
                     ? 'text-chocolate'
                     : 'text-bakery-600 hover:text-chocolate'
@@ -211,14 +199,14 @@ const SellerApprovals = () => {
           </div>
 
           {/* Search Bar */}
-          <form onSubmit={handleSearchSubmit} className="relative flex-1 sm:max-w-xs">
+          <form onSubmit={handleSearchSubmit} className="relative flex-1 lg:max-w-xs">
             <Search className="w-4 h-4 text-bakery-400 absolute left-3 top-2.5" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search by bakery or seller name..."
-              className="input-bakery pl-9 text-xs py-2 transition-all focus:ring-2 focus:ring-caramel/20"
+              placeholder="Search sellers"
+              className="input-bakery pl-9 text-xs py-2 transition-colors focus:ring-2 focus:ring-caramel/20"
             />
           </form>
         </div>
@@ -239,21 +227,20 @@ const SellerApprovals = () => {
               <Store className="w-10 h-10 text-bakery-300 mx-auto" />
               <h3 className="font-serif font-bold text-chocolate text-base">No Sellers Found</h3>
               <p className="text-xs max-w-sm mx-auto">
-                No sellers matched the selected filter criteria.
+                No sellers match these filters.
               </p>
             </motion.div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs sm:text-sm">
+              <table className="table-stack w-full text-left text-xs sm:text-sm">
                 <thead>
-                  <tr className="bg-bakery-100/70 border-b border-bakery-200 text-bakery-600 uppercase text-[10px] tracking-wider font-bold">
-                    <th className="py-3 px-4">Bakery</th>
-                    <th className="py-3 px-4">Contact</th>
-                    <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4">Listings</th>
-                    <th className="py-3 px-4">Sales & Orders</th>
-                    <th className="py-3 px-4">Date Joined</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+                  <tr className="bg-bakery-100/70 border-b border-bakery-200 text-bakery-600 text-[11px] font-bold">
+                    <th className="py-3 px-3 whitespace-nowrap">Bakery</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Contact</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Status</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Sales</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Joined</th>
+                    <th className="py-3 px-3 whitespace-nowrap text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-bakery-200/70">
@@ -267,11 +254,11 @@ const SellerApprovals = () => {
                         exit={{ opacity: 0, x: -16, transition: { duration: 0.2 } }}
                         className="hover:bg-amber-50/40 transition-colors"
                       >
-                        <td className="py-4 px-4">
-                          <div className="font-bold text-chocolate text-sm truncate max-w-[200px] sm:max-w-[260px]" title={seller.bakeryName || seller.name}>
+                        <td className="py-3 px-3">
+                          <div className="font-bold text-chocolate text-sm truncate max-w-[190px]" title={seller.bakeryName || seller.name}>
                             {seller.bakeryName || `${seller.name}'s Bakery`}
                           </div>
-                          <div className="text-xs text-bakery-600 flex items-center gap-1.5 mt-0.5">
+                          <div className="text-xs text-bakery-600 flex items-center gap-1.5 mt-0.5 whitespace-nowrap">
                             <span>By {seller.name}</span>
                             <span>•</span>
                             <Link
@@ -279,25 +266,25 @@ const SellerApprovals = () => {
                               target="_blank"
                               className="text-amber-700 hover:text-amber-800 font-semibold inline-flex items-center gap-0.5 text-[11px] hover:underline"
                             >
-                              <span>Public View</span>
+                              <span>View store</span>
                               <ExternalLink className="w-3 h-3" />
                             </Link>
                           </div>
                         </td>
 
-                        <td className="py-4 px-4 text-xs">
-                          <div className="text-bakery-900 font-medium truncate max-w-[170px] sm:max-w-[220px]" title={seller.email}>{seller.email}</div>
+                        <td className="py-3 px-3 text-xs">
+                          <div className="text-bakery-900 font-medium truncate max-w-[180px]" title={seller.email}>{seller.email}</div>
                           <div className="text-bakery-500 mt-0.5">{seller.phone || 'No phone'}</div>
                         </td>
 
-                        <td className="py-4 px-4">
+                        <td className="py-3 px-3">
                           <AnimatePresence mode="wait">
                             {seller.sellerStatus === 'approved' && (
                               <motion.span
                                 key="approved"
                                 initial={{ opacity: 0, scale: 0.9 }}
                                 animate={{ opacity: 1, scale: 1 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md whitespace-nowrap bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs"
                               >
                                 <CheckCircle2 className="w-3.5 h-3.5" />
                                 <span>Approved</span>
@@ -308,7 +295,7 @@ const SellerApprovals = () => {
                                 key="pending"
                                 initial={{ opacity: 0, scale: 0.9 }}
                                 animate={{ opacity: 1, scale: 1 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-300 font-bold text-xs"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md whitespace-nowrap bg-amber-50 text-amber-800 border border-amber-300 font-bold text-xs"
                               >
                                 <Clock className="w-3.5 h-3.5" />
                                 <span>Pending Review</span>
@@ -320,12 +307,12 @@ const SellerApprovals = () => {
                                 initial={{ opacity: 0, scale: 0.9 }}
                                 animate={{ opacity: 1, scale: 1 }}
                               >
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md whitespace-nowrap bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs">
                                   <XCircle className="w-3.5 h-3.5" />
                                   <span>Rejected</span>
                                 </span>
                                 {seller.rejectionReason && (
-                                  <p className="text-[10px] text-rose-600 mt-0.5 max-w-[150px] truncate" title={seller.rejectionReason}>
+                                  <p className="text-[11px] text-rose-600 mt-0.5 max-w-[150px] truncate" title={seller.rejectionReason}>
                                     Reason: {seller.rejectionReason}
                                   </p>
                                 )}
@@ -336,63 +323,53 @@ const SellerApprovals = () => {
                                 key="blocked"
                                 initial={{ opacity: 0, scale: 0.9 }}
                                 animate={{ opacity: 1, scale: 1 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md whitespace-nowrap bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs"
                               >
                                 <XCircle className="w-3.5 h-3.5" />
-                                <span>Suspended</span>
+                                <span>Blocked</span>
                               </motion.span>
                             )}
                           </AnimatePresence>
                         </td>
 
-                        <td className="py-4 px-4">
-                          <div className="font-semibold text-chocolate flex items-center gap-1">
-                            <Cake className="w-3.5 h-3.5 text-amber-600" />
-                            <span>{seller.itemCount || 0} items</span>
+                        <td className="py-3 px-3 text-xs">
+                          <div className="font-bold text-chocolate whitespace-nowrap">
+                            Rs. {(seller.totalSales || 0).toLocaleString()}
+                          </div>
+                          <div className="text-bakery-600 whitespace-nowrap mt-0.5">
+                            {seller.totalOrders || 0} {seller.totalOrders === 1 ? 'order' : 'orders'} · {seller.itemCount || 0} {seller.itemCount === 1 ? 'item' : 'items'}
                           </div>
                         </td>
 
-                        <td className="py-4 px-4 text-xs">
-                          <div className="font-bold text-chocolate">
-                            PKR {(seller.totalSales || 0).toLocaleString()}
-                          </div>
-                          <div className="text-bakery-500 text-[11px]">
-                            {seller.totalOrders || 0} orders
-                          </div>
+                        <td data-label="Joined" className="py-3 px-3 text-xs text-bakery-600 whitespace-nowrap">
+                          {shortDate(seller.createdAt)}
                         </td>
 
-                        <td className="py-4 px-4 text-xs text-bakery-600">
-                          {new Date(seller.createdAt).toLocaleDateString()}
-                        </td>
-
-                        <td className="py-4 px-4 text-right space-x-1.5 whitespace-nowrap">
+                        <td className="py-3 px-3 text-right space-x-1.5 whitespace-nowrap">
                           {/* View Details Button */}
                           <motion.button
-                            whileHover={{ scale: 1.05 }}
                             whileTap={buttonTap}
                             onClick={() => setSelectedSellerId(seller._id)}
-                            className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs shadow-xs transition-colors inline-flex items-center gap-1"
+                            className="btn-row"
                             title="View seller details and listings"
                           >
                             <Eye className="w-3.5 h-3.5" />
-                            <span>View Details</span>
+                            <span>View</span>
                           </motion.button>
 
                           {seller.sellerStatus === 'pending' && (
                             <>
                               <motion.button
-                                whileHover={{ scale: 1.05 }}
                                 whileTap={buttonTap}
                                 onClick={() => handleApprove(seller._id)}
-                                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-xs transition-colors"
+                                className="btn-row-ok"
                               >
                                 Approve
                               </motion.button>
                               <motion.button
-                                whileHover={{ scale: 1.05 }}
                                 whileTap={buttonTap}
                                 onClick={() => handleOpenRejectModal(seller)}
-                                className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs shadow-xs transition-colors"
+                                className="btn-row-stop"
                               >
                                 Reject
                               </motion.button>
@@ -401,10 +378,9 @@ const SellerApprovals = () => {
 
                           {seller.sellerStatus === 'approved' && (
                             <motion.button
-                              whileHover={{ scale: 1.05 }}
                               whileTap={buttonTap}
                               onClick={() => askBlock(seller)}
-                              className="px-3 py-1.5 rounded-lg border border-rose-300 text-rose-700 hover:bg-rose-50 font-semibold text-xs transition-colors"
+                              className="btn-row-stop"
                             >
                               Block
                             </motion.button>
@@ -412,10 +388,9 @@ const SellerApprovals = () => {
 
                           {seller.sellerStatus === 'blocked' && (
                             <motion.button
-                              whileHover={{ scale: 1.05 }}
                               whileTap={buttonTap}
                               onClick={() => askUnblock(seller)}
-                              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-xs transition-colors"
+                              className="btn-row-ok"
                             >
                               Unblock
                             </motion.button>
@@ -434,7 +409,7 @@ const SellerApprovals = () => {
       {/* Reject Modal */}
       <AnimatePresence>
         {rejectModalSeller && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -489,7 +464,7 @@ const SellerApprovals = () => {
                     disabled={isSubmittingReject}
                     className="btn-primary bg-red-600 hover:bg-red-700 text-white text-xs py-2 px-4"
                   >
-                    {isSubmittingReject ? 'Rejecting...' : 'Confirm Reject'}
+                    {isSubmittingReject ? 'Rejecting...' : 'Reject'}
                   </button>
                 </div>
               </form>

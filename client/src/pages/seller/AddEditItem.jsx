@@ -6,9 +6,7 @@ import { imageUrl } from '../../utils/imageUrl';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import {
-  ShoppingBag,
   UploadCloud,
-  CheckCircle2,
   AlertCircle,
   X,
   ArrowLeft,
@@ -145,7 +143,7 @@ const AddEditItem = () => {
     }
 
     if (Number(formData.price) < 1) {
-      setError('Price must be at least 1 PKR.');
+      setError('Price must be at least Rs. 1.');
       return;
     }
 
@@ -206,7 +204,7 @@ const AddEditItem = () => {
       clearInterval(progressInterval);
       setUploadProgress(100);
 
-      toast.success(res.data?.message || 'Bakery item saved successfully!');
+      toast.success(res.data?.message || 'Item saved.');
       setTimeout(() => {
         navigate('/seller/items');
       }, 700);
@@ -221,13 +219,13 @@ const AddEditItem = () => {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
         <div className="w-10 h-10 border-4 border-amber-500/20 border-t-amber-600 rounded-full animate-spin"></div>
-        <p className="text-sm font-medium text-bakery-700">Loading recipe details...</p>
+        <p className="text-sm font-medium text-bakery-700">Loading item...</p>
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="page-container py-8 space-y-6">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
@@ -239,15 +237,15 @@ const AddEditItem = () => {
           className="text-xs font-semibold text-amber-800 hover:text-amber-950 inline-flex items-center gap-1 mb-2 hover:-translate-x-1 transition-transform"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to My Bakery Catalog</span>
+          <span>Back to My Items</span>
         </Link>
-        <h1 className="text-2xl sm:text-3xl font-serif font-bold text-chocolate">
-          {isEditing ? 'Edit Bakery Item' : 'Publish New Bakery Creation'}
+        <h1 className="page-title">
+          {isEditing ? 'Edit Item' : 'Add New Item'}
         </h1>
-        <p className="text-xs sm:text-sm text-bakery-600 mt-1">
+        <p className="text-sm text-bakery-600 mt-1">
           {isEditing
-            ? 'Update recipe details, pricing, stock, and preparation time.'
-            : 'Fill out the details below to list your delicious treat in the MeethaCart marketplace.'}
+            ? 'Change the details, price or stock'
+            : 'An admin checks each new item before buyers can see it'}
         </p>
       </motion.div>
 
@@ -270,12 +268,12 @@ const AddEditItem = () => {
         <div className="card-bakery p-6 space-y-4 shadow-warm">
           <h2 className="font-serif font-bold text-chocolate text-lg border-b border-bakery-200/80 pb-3 flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-amber-600" />
-            <span>Recipe & Basic Information</span>
+            <span>About the item</span>
           </h2>
 
           <div>
-            <label className="block text-xs font-semibold text-bakery-700 mb-1.5 uppercase tracking-wider">
-              Item Title <span className="text-red-500">*</span>
+            <label className="block text-xs font-semibold text-bakery-700 mb-1.5">
+              Item Name <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -289,7 +287,7 @@ const AddEditItem = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-bakery-700 mb-1.5 uppercase tracking-wider">
+              <label className="block text-xs font-semibold text-bakery-700 mb-1.5">
                 Category <span className="text-red-500">*</span>
               </label>
               <select
@@ -307,8 +305,8 @@ const AddEditItem = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-bakery-700 mb-1.5 uppercase tracking-wider">
-                Price (PKR) <span className="text-red-500">*</span>
+              <label className="block text-xs font-semibold text-bakery-700 mb-1.5">
+                Price (Rs.) <span className="text-red-500">*</span>
               </label>
               <input
                 type="number"
@@ -323,14 +321,14 @@ const AddEditItem = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-bakery-700 mb-1.5 uppercase tracking-wider">
-              Description & Ingredients <span className="text-red-500">*</span>
+            <label className="block text-xs font-semibold text-bakery-700 mb-1.5">
+              Description <span className="text-red-500">*</span>
             </label>
             <textarea
               rows={4}
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Describe your homemade creation, key ingredients, serving size (e.g. 2 lbs), and flavor profile..."
+              placeholder="What is in it, what size it is and how it tastes"
               required
               className="input-bakery text-sm focus:ring-2 focus:ring-caramel/20"
             />
@@ -341,13 +339,13 @@ const AddEditItem = () => {
         <div className="card-bakery p-6 space-y-4 shadow-warm">
           <h2 className="font-serif font-bold text-chocolate text-lg border-b border-bakery-200/80 pb-3 flex items-center gap-2">
             <Clock className="w-5 h-5 text-amber-600" />
-            <span>Fulfillment, Stock & Dietary</span>
+            <span>Stock and time</span>
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-bakery-700 mb-1.5 uppercase tracking-wider">
-                Available Stock Units <span className="text-red-500">*</span>
+              <label className="block text-xs font-semibold text-bakery-700 mb-1.5">
+                How many do you have? <span className="text-red-500">*</span>
               </label>
               <input
                 type="number"
@@ -361,8 +359,8 @@ const AddEditItem = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-bakery-700 mb-1.5 uppercase tracking-wider">
-                Preparation Time (Hours Notice) <span className="text-red-500">*</span>
+              <label className="block text-xs font-semibold text-bakery-700 mb-1.5">
+                Hours you need to make it <span className="text-red-500">*</span>
               </label>
               <input
                 type="number"
@@ -385,9 +383,9 @@ const AddEditItem = () => {
                 className="w-4 h-4 rounded text-caramel focus:ring-caramel border-bakery-300"
               />
               <div>
-                <span className="block text-xs font-bold text-chocolate">Eggless Recipe <span className="text-xs text-bakery-400 font-normal lowercase">(optional)</span></span>
+                <span className="block text-xs font-bold text-chocolate">Eggless <span className="text-xs text-bakery-400 font-normal lowercase">(optional)</span></span>
                 <span className="text-[11px] text-bakery-600">
-                  Highlight this item in the catalog for customers with egg allergies or vegetarian preferences.
+                  Buyers can filter for eggless items
                 </span>
               </div>
             </label>
@@ -398,10 +396,10 @@ const AddEditItem = () => {
         <div className="card-bakery p-6 space-y-4 shadow-warm">
           <h2 className="font-serif font-bold text-chocolate text-lg border-b border-bakery-200/80 pb-3 flex items-center gap-2">
             <Layers className="w-5 h-5 text-amber-600" />
-            <span>Order Options</span>
+            <span>Sizes and flavors</span>
           </h2>
           <label className="block text-xs font-semibold text-bakery-700">
-            Sizes and prices (one per line, for example: Small:1200)
+            Sizes and prices, one per line, like Small:1200
             <textarea
               rows={3}
               value={formData.sizesText}
@@ -411,7 +409,7 @@ const AddEditItem = () => {
             />
           </label>
           <label className="block text-xs font-semibold text-bakery-700">
-            Flavors (comma separated)
+            Flavors, with a comma between them
             <input
               type="text"
               value={formData.flavorsText}
@@ -427,7 +425,7 @@ const AddEditItem = () => {
               onChange={(e) => setFormData({ ...formData, allowsCustomization: e.target.checked })}
               className="w-4 h-4 rounded text-caramel focus:ring-caramel border-bakery-300"
             />
-            <span className="text-xs font-bold text-chocolate">Accept an optional customization note</span>
+            <span className="text-xs font-bold text-chocolate">Buyers can add a note, like a message on the cake</span>
           </label>
         </div>
 
@@ -435,24 +433,24 @@ const AddEditItem = () => {
         <div className="card-bakery p-6 space-y-4 shadow-warm">
           <h2 className="font-serif font-bold text-chocolate text-lg border-b border-bakery-200/80 pb-3 flex items-center gap-2">
             <UploadCloud className="w-5 h-5 text-amber-600" />
-            <span>Bakery Item Photos <span className="text-xs text-bakery-400 font-normal lowercase">(optional)</span></span>
+            <span>Photos <span className="text-xs text-bakery-400 font-normal lowercase">(optional)</span></span>
           </h2>
 
           {/* Upload Dropzone */}
-          <div className="border-2 border-dashed border-bakery-300 hover:border-amber-500 rounded-2xl p-6 text-center transition-colors bg-bakery-50/50">
+          <div className="border-2 border-dashed border-bakery-300 hover:border-amber-500 rounded-2xl p-5 text-center transition-colors">
             <UploadCloud className="w-8 h-8 text-amber-600 mx-auto mb-2" />
             <p className="text-xs font-semibold text-chocolate">
-              Click to browse or drag photos here
+              Choose photos of your item
             </p>
             <p className="text-[11px] text-bakery-500 mt-0.5">
-              Supports JPEG, JPG, PNG, and WebP (up to 5MB)
+              JPG, PNG or WebP, up to 5 MB each
             </p>
             <input
               type="file"
               multiple
               accept="image/jpeg,image/png,image/webp,image/jpg"
               onChange={handleFileChange}
-              className="mt-3 text-xs text-bakery-700 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-amber-100 file:text-amber-900 hover:file:bg-amber-200 cursor-pointer"
+              className="mt-3 w-full max-w-xs text-xs text-bakery-700 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-amber-100 file:text-amber-900 hover:file:bg-amber-200 cursor-pointer"
             />
           </div>
 
@@ -463,7 +461,7 @@ const AddEditItem = () => {
               type="url"
               value={formData.imageUrl}
               onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-              placeholder="Or paste an image web URL (optional)"
+              placeholder="Or paste a picture link"
               className="input-bakery text-xs py-2"
             />
           </div>
@@ -471,8 +469,8 @@ const AddEditItem = () => {
           {/* Animated Image Previews */}
           {(previewUrls.length > 0 || existingImages.length > 0) && (
             <div className="pt-2">
-              <span className="text-[11px] font-bold text-bakery-600 uppercase tracking-wider block mb-2">
-                Attached Images:
+              <span className="text-[11px] font-bold text-bakery-600 block mb-2">
+                Your photos
               </span>
               <div className="flex flex-wrap gap-3">
                 <AnimatePresence>
@@ -488,7 +486,7 @@ const AddEditItem = () => {
                     >
                       <img
                         src={imageUrl(img)}
-                        alt="Existing Preview"
+                        alt="Saved photo"
                         className="w-full h-full object-cover"
                       />
                       <motion.button
@@ -513,7 +511,7 @@ const AddEditItem = () => {
                       exit="exit"
                       className="relative w-20 h-20 rounded-xl overflow-hidden border-2 border-amber-500 group shadow-xs"
                     >
-                      <img src={url} alt="New Preview" className="w-full h-full object-cover" />
+                      <img src={url} alt="New photo" className="w-full h-full object-cover" />
                       <motion.button
                         whileTap={buttonTap}
                         type="button"
@@ -540,7 +538,7 @@ const AddEditItem = () => {
                 className="space-y-1.5 pt-2"
               >
                 <div className="flex justify-between text-xs font-semibold text-chocolate">
-                  <span>Uploading photos & saving recipe...</span>
+                  <span>Saving...</span>
                   <span>{uploadProgress}%</span>
                 </div>
                 <div className="w-full h-2 rounded-full bg-bakery-200 overflow-hidden">
@@ -548,7 +546,7 @@ const AddEditItem = () => {
                     initial={{ width: 0 }}
                     animate={{ width: `${uploadProgress}%` }}
                     transition={{ ease: 'easeOut', duration: 0.2 }}
-                    className="h-full bg-gradient-to-r from-amber-500 to-caramel rounded-full"
+                    className="h-full bg-[#1C2B5E] rounded-full"
                   />
                 </div>
               </motion.div>
@@ -564,7 +562,6 @@ const AddEditItem = () => {
             </Link>
           </motion.div>
           <motion.button
-            whileHover={{ scale: 1.02 }}
             whileTap={buttonTap}
             type="submit"
             disabled={isSubmitting}
@@ -575,7 +572,7 @@ const AddEditItem = () => {
             ) : (
               <>
                 <Save className="w-4 h-4" />
-                <span>{isEditing ? 'Save Changes' : 'Publish to Marketplace'}</span>
+                <span>{isEditing ? 'Save' : 'Publish'}</span>
               </>
             )}
           </motion.button>

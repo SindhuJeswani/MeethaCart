@@ -42,7 +42,7 @@ export const creditWallet = async ({
   amount,
   type = 'credit',
   description,
-  method = 'Demo Wallet',
+  method = 'Wallet',
   orderId = null,
   orderNumber = null
 }) => {

@@ -197,13 +197,11 @@ export const buttonTap = {
 };
 
 export const buttonHover = {
-  y: -1.5,
-  scale: 1.015,
+  opacity: 0.92,
   transition: { duration: TIMING.micro, ease: EASING.out },
 };
 
 export const cardHover = {
-  y: -4,
-  boxShadow: '0 14px 34px -4px rgba(74, 44, 26, 0.16), 0 4px 12px -2px rgba(74, 44, 26, 0.08)',
+  boxShadow: '0 4px 12px rgba(28, 43, 94, 0.12)',
   transition: { duration: TIMING.micro, ease: EASING.out },
 };

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
 import { Lock, ArrowRight, AlertCircle, CheckCircle2, KeyRound, Eye, EyeOff } from 'lucide-react';
@@ -40,7 +40,7 @@ const ResetPassword = () => {
     setSuccess('');
 
     if (!otp || otp.length !== 6) {
-      setError('A valid 6-digit OTP code is required.');
+      setError('Please enter the 6-digit code.');
       triggerShake();
       return;
     }
@@ -65,7 +65,7 @@ const ResetPassword = () => {
         newPassword
       });
 
-      setSuccess('Password updated successfully! Redirecting to sign in...');
+      setSuccess('Password changed. Taking you to sign in...');
       setTimeout(() => {
         navigate('/login', { replace: true });
       }, 1000);
@@ -78,18 +78,18 @@ const ResetPassword = () => {
   };
 
   const benefits = [
-    'Create a strong password with at least 8 characters',
-    'Protect your account orders, listings, and customer data',
-    'Instant login access immediately after password update'
+    'Use at least 8 characters',
+    'Choose one that is hard to guess',
+    'Then sign in with the new password'
   ];
 
   return (
     <AuthLayout
-      headline="Create your new password"
+      headline="Choose a new password"
       benefits={benefits}
-      footerNote="Password Security Protection"
+      footerNote="The code works for 5 minutes"
       formTitle="Reset your password"
-      formSubtitle={email ? `Enter new password for ${email}` : 'Enter your new account password'}
+      formSubtitle={email ? `New password for ${email}` : 'Enter your new password'}
       footerLinkText="Return to"
       footerLinkAction="Sign in"
       footerLinkTo="/login"
@@ -130,8 +130,8 @@ const ResetPassword = () => {
       >
         {/* OTP Code Input */}
         <div>
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-bakery-700/90 mb-2">
-            6-Digit Verification Code <span className="text-rose-500">*</span>
+          <label className="block text-[11px] font-bold text-bakery-700/90 mb-2">
+            6-digit code <span className="text-rose-500">*</span>
           </label>
           <div className="relative group">
             <KeyRound className="w-4 h-4 text-bakery-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none group-focus-within:text-caramel transition-colors" />
@@ -149,7 +149,7 @@ const ResetPassword = () => {
 
         {/* New Password */}
         <div>
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-bakery-700/90 mb-2">
+          <label className="block text-[11px] font-bold text-bakery-700/90 mb-2">
             New password <span className="text-rose-500">*</span>
           </label>
           <div className="relative group">
@@ -158,7 +158,7 @@ const ResetPassword = () => {
               type={showNewPassword ? 'text' : 'password'}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Min 8 characters"
+              placeholder="At least 8 characters"
               required
               autoComplete="new-password"
               className="input-bakery pl-11 pr-11"
@@ -176,7 +176,7 @@ const ResetPassword = () => {
 
         {/* Confirm Password */}
         <div>
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-bakery-700/90 mb-2">
+          <label className="block text-[11px] font-bold text-bakery-700/90 mb-2">
             Confirm new password <span className="text-rose-500">*</span>
           </label>
           <div className="relative group">
@@ -185,7 +185,7 @@ const ResetPassword = () => {
               type={showConfirmPassword ? 'text' : 'password'}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Re-enter new password"
+              placeholder="Type it again"
               required
               autoComplete="new-password"
               className="input-bakery pl-11 pr-11"
@@ -202,17 +202,16 @@ const ResetPassword = () => {
         </div>
 
         <motion.button
-          whileHover={{ scale: 1.015, y: -1 }}
           whileTap={buttonTap}
           type="submit"
           disabled={isSubmitting}
-          className="btn-primary w-full py-3.5 text-sm font-bold shadow-md transition-all duration-200 mt-3 flex items-center justify-center gap-2"
+          className="btn-primary w-full py-3.5 text-sm font-bold shadow-md transition-colors duration-200 mt-3 flex items-center justify-center gap-2"
         >
           {isSubmitting ? (
             <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
           ) : (
             <>
-              <span>Update password</span>
+              <span>Save Password</span>
               <ArrowRight className="w-4 h-4" />
             </>
           )}

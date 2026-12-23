@@ -2,17 +2,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
-import { ShieldCheck, RefreshCw, AlertCircle, CheckCircle2, ArrowRight, Info, Check } from 'lucide-react';
+import { RefreshCw, AlertCircle, CheckCircle2, ArrowRight, Info, Check } from 'lucide-react';
 import AuthLayout from '../../components/auth/AuthLayout';
 import {
   shakeVariant,
   staggerContainer,
   staggerItem,
-  fadeIn,
-  popIn,
-  buttonTap,
-  TIMING,
-  EASING
+  buttonTap
 } from '../../animations/motion';
 
 const VerifyOtp = () => {
@@ -122,7 +118,7 @@ const VerifyOtp = () => {
 
     const cleanOtp = digits.join('').trim();
     if (cleanOtp.length !== 6) {
-      setError('Please enter a valid 6-digit OTP code.');
+      setError('Please enter the 6-digit code.');
       triggerShake();
       return;
     }
@@ -139,11 +135,11 @@ const VerifyOtp = () => {
       }
 
       setIsSuccess(true);
-      setSuccessMsg('Verification successful! Redirecting...');
+      setSuccessMsg('Email confirmed. Taking you in...');
 
       setTimeout(() => navigate('/complete-profile', { replace: true }), 950);
     } catch (err) {
-      setError(err.message || 'OTP verification failed.');
+      setError(err.message || 'We could not check that code. Please try again.');
       triggerShake();
     } finally {
       setIsSubmitting(false);
@@ -163,7 +159,7 @@ const VerifyOtp = () => {
     try {
       setIsResending(true);
       const res = await resendOtp(email, purpose);
-      setSuccessMsg(res.message || 'A fresh verification code has been sent.');
+      setSuccessMsg(res.message || 'We sent you a new code.');
       setCooldown(res.cooldownSeconds || 60);
       setDigits(['', '', '', '', '', '']);
       setActiveIdx(0);
@@ -176,20 +172,20 @@ const VerifyOtp = () => {
   };
 
   const benefits = [
-    'Protecting your account and transactions with two-factor security',
-    'Instant verification code sent directly to your registered email',
-    'No complicated passwords needed for quick access recovery'
+    'This keeps your account safe',
+    'We sent a code to your email',
+    'The code works for 5 minutes'
   ];
 
   const fullCodeLength = digits.join('').length;
 
   return (
     <AuthLayout
-      headline="Secure Email OTP Verification"
+      headline="Check your email"
       benefits={benefits}
-      footerNote="2-Step Security Check"
+      footerNote="You only need to do this once"
       formTitle="Verify your email"
-      formSubtitle={email ? `We sent a 6-digit verification code to ${email}` : 'Enter your 6-digit verification code'}
+      formSubtitle={email ? `We sent a 6-digit code to ${email}` : 'Enter the 6-digit code'}
       footerLinkText="Need to start over?"
       footerLinkAction="Back to sign in"
       footerLinkTo="/login"
@@ -198,7 +194,7 @@ const VerifyOtp = () => {
       {email && (
         <div className="mb-4 p-3 rounded-xl bg-amber-50/70 border border-amber-950/[0.08] flex items-center justify-between text-xs">
           <div className="truncate mr-2">
-            <span className="text-bakery-500 block text-[10px] uppercase font-bold tracking-wider">Recipient</span>
+            <span className="text-bakery-500 block text-[11px] font-bold">Sent to</span>
             <span className="font-semibold text-chocolate truncate block">{email}</span>
           </div>
           {purpose === 'signup_verification' ? (
@@ -233,7 +229,7 @@ const VerifyOtp = () => {
       <div className="mb-4 p-3 rounded-lg bg-bakery-100 border border-bakery-200 text-xs text-bakery-800 flex items-start gap-2">
         <Info className="w-4 h-4 text-caramel shrink-0 mt-0.5" />
         <p className="leading-relaxed">
-          If you do not see the email in your inbox within a minute, please check your spam or junk folder.
+          Can’t find the email? Check your spam folder.
         </p>
       </div>
 
@@ -297,7 +293,7 @@ const VerifyOtp = () => {
               </svg>
             </div>
             <h3 className="font-serif text-xl font-bold text-emerald-800">
-              Verified Successfully!
+              Email confirmed
             </h3>
             <p className="text-xs text-bakery-600">
               One last step to finish your account...
@@ -307,8 +303,8 @@ const VerifyOtp = () => {
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* 6 Individual Staggered OTP Input Boxes */}
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-bakery-700/90 mb-3 text-center">
-                Enter 6-Digit Verification Code <span className="text-rose-500">*</span>
+              <label className="block text-[11px] font-bold text-bakery-700/90 mb-3 text-center">
+                Enter the 6-digit code <span className="text-rose-500">*</span>
               </label>
 
               <motion.div
@@ -330,7 +326,6 @@ const VerifyOtp = () => {
                       <motion.div
                         key={index}
                         variants={staggerItem}
-                        whileHover={{ y: -2 }}
                         animate={isActive ? { scale: [1, 1.06, 1] } : { scale: 1 }}
                         transition={{ duration: 0.18 }}
                       >
@@ -343,7 +338,7 @@ const VerifyOtp = () => {
                           onFocus={() => setActiveIdx(index)}
                           onChange={(e) => handleDigitChange(index, e.target.value)}
                           onKeyDown={(e) => handleKeyDown(index, e)}
-                          className={`w-11 h-14 sm:w-12 sm:h-16 text-center font-mono text-2xl font-bold rounded-2xl border transition-all duration-200 outline-none select-none
+                          className={`w-11 h-14 sm:w-12 sm:h-16 text-center font-mono text-2xl font-bold rounded-2xl border transition-colors duration-200 outline-none select-none
                             ${
                               isShaking
                                 ? 'border-rose-400 bg-rose-50 text-rose-800 ring-4 ring-rose-200/50'
@@ -372,7 +367,7 @@ const VerifyOtp = () => {
                     exit={{ opacity: 0, y: -2 }}
                     className="text-xs font-medium text-bakery-500 mb-1.5"
                   >
-                    Resend in
+                    Send again in
                   </motion.p>
                 )}
               </AnimatePresence>
@@ -394,7 +389,7 @@ const VerifyOtp = () => {
                     cx="32"
                     cy="32"
                     r={RADIUS}
-                    className={`transition-all duration-1000 ease-linear ${
+                    className={`transition-colors duration-1000 ease-linear ${
                       cooldown > 0 ? 'stroke-caramel' : 'stroke-emerald-500'
                     }`}
                     strokeWidth="3.5"
@@ -419,7 +414,7 @@ const VerifyOtp = () => {
                         <span className="font-mono text-base font-bold text-chocolate leading-none">
                           {cooldown}
                         </span>
-                        <span className="text-[9px] uppercase tracking-wider text-bakery-500 mt-0.5">
+                        <span className="text-[11px] text-bakery-500 mt-0.5">
                           sec
                         </span>
                       </motion.div>
@@ -447,7 +442,6 @@ const VerifyOtp = () => {
                       initial={{ opacity: 0, scale: 0.9, y: 4 }}
                       animate={{ opacity: 1, scale: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.9 }}
-                      whileHover={{ scale: 1.04 }}
                       whileTap={buttonTap}
                       type="button"
                       onClick={handleResend}
@@ -455,7 +449,7 @@ const VerifyOtp = () => {
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold text-xs text-caramel bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-colors shadow-xs"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isResending ? 'animate-spin' : ''}`} />
-                      <span>Resend verification code</span>
+                      <span>Send a new code</span>
                     </motion.button>
                   )}
                 </AnimatePresence>
@@ -469,13 +463,13 @@ const VerifyOtp = () => {
               type="submit"
               id="verify-otp-btn"
               disabled={isSubmitting || fullCodeLength !== 6}
-              className="btn-primary w-full py-3.5 text-sm font-bold shadow-md transition-all duration-200 mt-2 flex items-center justify-center gap-2"
+              className="btn-primary w-full py-3.5 text-sm font-bold shadow-md transition-colors duration-200 mt-2 flex items-center justify-center gap-2"
             >
               {isSubmitting ? (
                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
                 <>
-                  <span>Verify & Continue</span>
+                  <span>Continue</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}

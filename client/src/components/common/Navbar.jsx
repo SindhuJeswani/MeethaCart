@@ -151,7 +151,7 @@ const Navbar = () => {
         className="w-full sticky top-0 left-0 right-0 z-40 bg-[#4A2C1A] text-white shadow-md border-b border-white/10 select-none"
         style={{ backgroundColor: 'var(--nav-bg)' }}
       >
-        <Container className="flex items-center justify-between h-16 gap-3 lg:gap-4">
+        <Container className={`flex items-center justify-between h-16 gap-3 lg:gap-4 ${location.pathname.startsWith('/admin') ? '!max-w-none' : ''}`}>
           
           {/* Logo */}
           <div className="flex items-center shrink-0">
@@ -163,13 +163,13 @@ const Navbar = () => {
             onSubmit={handleSearch}
             className="hidden md:flex items-center flex-1 max-w-sm lg:max-w-md xl:max-w-lg mx-2 lg:mx-4 relative group"
           >
-            <div className="w-full flex items-center bg-white/[0.08] hover:bg-white/[0.12] focus-within:bg-white/[0.16] border border-white/20 focus-within:border-amber-300/50 rounded-full px-3.5 py-1.5 transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]">
+            <div className="w-full flex items-center bg-white/[0.08] hover:bg-white/[0.12] focus-within:bg-white/[0.16] border border-white/20 focus-within:border-amber-300/50 rounded-full px-3.5 py-1.5 transition-colors shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]">
               <Search className="w-4 h-4 text-white/50 group-focus-within:text-amber-200 transition-colors shrink-0" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search handcrafted cakes, mithai, bakes..."
+                placeholder="Search cakes, mithai and more"
                 className="w-full bg-transparent border-none text-white placeholder-white/45 text-xs px-2.5 focus:outline-none"
               />
               {searchQuery && (
@@ -191,7 +191,7 @@ const Navbar = () => {
             {/* Desktop Home Link */}
             <Link
               to="/"
-              className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium tracking-wide transition-all ${
+              className={`hidden sm:inline-flex md:hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                 isActive('/')
                   ? 'bg-white/20 text-white font-semibold shadow-xs'
                   : 'text-amber-100/80 hover:text-white hover:bg-white/10'
@@ -204,7 +204,7 @@ const Navbar = () => {
             {/* Desktop Browse Items Link */}
             <Link
               to="/items"
-              className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium tracking-wide transition-all ${
+              className={`hidden sm:inline-flex md:hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                 isActive('/items')
                   ? 'bg-white/20 text-white font-semibold shadow-xs'
                   : 'text-amber-100/80 hover:text-white hover:bg-white/10'
@@ -218,7 +218,7 @@ const Navbar = () => {
             {isAuthenticated && FEATURES.NOTIFICATIONS && (
               <Link
                 to="/notifications"
-                className={`relative inline-flex items-center justify-center p-2 rounded-full transition-all ${
+                className={`relative inline-flex items-center justify-center p-2 rounded-full transition-colors ${
                   isActive('/notifications')
                     ? 'bg-white/20 text-white shadow-xs'
                     : 'text-amber-100/90 hover:text-white hover:bg-white/10'
@@ -228,7 +228,7 @@ const Navbar = () => {
               >
                 <Bell className="w-4 h-4 text-amber-300 shrink-0" />
                 {unreadNotifications > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow-xs">
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center shadow-xs">
                     {unreadNotifications > 9 ? '9+' : unreadNotifications}
                   </span>
                 )}
@@ -239,7 +239,7 @@ const Navbar = () => {
             {(!user || user.role === 'buyer') && (
               <Link
                 to="/cart"
-                className={`relative inline-flex items-center justify-center p-2 rounded-full transition-all ${
+                className={`relative inline-flex items-center justify-center p-2 rounded-full transition-colors ${
                   isActive('/cart')
                     ? 'bg-white/20 text-white shadow-xs'
                     : 'text-amber-100/90 hover:text-white hover:bg-white/10'
@@ -249,7 +249,7 @@ const Navbar = () => {
               >
                 <ShoppingCart className="w-4 h-4 text-amber-300 shrink-0" />
                 {cartCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow-xs">
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center shadow-xs">
                     {cartCount}
                   </span>
                 )}
@@ -261,18 +261,17 @@ const Navbar = () => {
               <div className="relative hidden sm:block" ref={userMenuRef}>
                 <motion.button
                   whileTap={buttonTap}
-                  whileHover={{ scale: 1.02 }}
                   onClick={() => setUserMenuOpen(!userMenuOpen)}
-                  className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 focus:outline-none transition-all cursor-pointer shadow-xs"
+                  className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 focus:outline-none transition-colors cursor-pointer shadow-xs"
                   aria-expanded={userMenuOpen}
                 >
-                  <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-amber-600 to-amber-400 text-white flex items-center justify-center font-bold text-[11px] uppercase shadow-xs ring-1 ring-white/20 shrink-0">
+                  <div className="w-6 h-6 rounded-full bg-amber-600 text-white flex items-center justify-center font-bold text-[11px] uppercase shadow-xs ring-1 ring-white/20 shrink-0">
                     {user?.name?.charAt(0) || 'U'}
                   </div>
                   <span className="hidden xl:inline-block max-w-[100px] truncate text-xs font-medium text-white/95">
                     {user?.name}
                   </span>
-                  <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/30 whitespace-nowrap">
+                  <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/30 whitespace-nowrap">
                     {roleLabel}
                   </span>
                   <ChevronDown className={`w-3.5 h-3.5 text-white/60 transition-transform duration-200 ${userMenuOpen ? 'rotate-180' : ''}`} />
@@ -286,18 +285,18 @@ const Navbar = () => {
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 8, scale: 0.96 }}
                       transition={{ duration: TIMING.normal, ease: EASING.out }}
-                      className="absolute right-0 mt-2 w-64 rounded-2xl border border-white/15 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.5)] p-2 z-50 text-white backdrop-blur-md"
+                      className="absolute right-0 mt-2 w-64 rounded-2xl border border-white/15 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.5)] p-2 z-50 text-white"
                       style={{ backgroundColor: 'var(--nav-bg)' }}
                     >
                       {/* User Info Header */}
                       <div className="px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 mb-1 flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-amber-600 to-amber-400 text-white flex items-center justify-center font-bold text-sm uppercase shrink-0 shadow-xs ring-1 ring-white/20">
+                        <div className="w-9 h-9 rounded-full bg-amber-600 text-white flex items-center justify-center font-bold text-sm uppercase shrink-0 shadow-xs ring-1 ring-white/20">
                           {user?.name?.charAt(0) || 'U'}
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-bold text-white truncate">{user?.name}</p>
-                          <p className="text-[10px] text-white/60 truncate">{user?.email}</p>
-                          <span className="inline-block mt-0.5 text-[9px] uppercase font-bold px-1.5 py-0.2 rounded bg-amber-400/20 text-amber-200 border border-amber-400/30">
+                          <p className="text-[11px] text-white/60 truncate">{user?.email}</p>
+                          <span className="inline-block mt-0.5 text-[11px] font-bold px-1.5 py-0.2 rounded bg-amber-400/20 text-amber-200 border border-amber-400/30">
                             {roleLabel}
                           </span>
                         </div>
@@ -311,7 +310,7 @@ const Navbar = () => {
                           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-amber-100 hover:text-white hover:bg-white/10 transition-colors"
                         >
                           <LayoutDashboard className="w-4 h-4 text-amber-300 shrink-0" />
-                          <span>{user?.role === 'admin' ? 'Admin Portal' : user?.role === 'seller' ? 'Baker Dashboard' : 'My Dashboard'}</span>
+                          <span>{user?.role === 'admin' ? 'Admin Panel' : user?.role === 'seller' ? 'My Bakery' : 'My Account'}</span>
                         </Link>
 
                         {user?.role === 'buyer' && (
@@ -341,7 +340,7 @@ const Navbar = () => {
                               className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-amber-100 hover:text-white hover:bg-white/10 transition-colors"
                             >
                               <Package className="w-4 h-4 text-amber-300 shrink-0" />
-                              <span>Manage Bakery Items</span>
+                              <span>My Items</span>
                             </Link>
                           </>
                         )}
@@ -386,7 +385,7 @@ const Navbar = () => {
                             className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-amber-100 hover:text-white hover:bg-white/10 transition-colors"
                           >
                             <Wallet className="w-4 h-4 text-amber-300 shrink-0" />
-                            <span>Demo Wallet</span>
+                            <span>Wallet</span>
                           </Link>
                         )}
 
@@ -396,7 +395,7 @@ const Navbar = () => {
                           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-amber-100 hover:text-white hover:bg-white/10 transition-colors"
                         >
                           <ShoppingBag className="w-4 h-4 text-amber-300 shrink-0" />
-                          <span>Browse Bakes & Mithai</span>
+                          <span>Browse Items</span>
                         </Link>
                       </div>
 
@@ -418,14 +417,14 @@ const Navbar = () => {
               <div className="hidden sm:flex items-center gap-2 shrink-0">
                 <Link
                   to="/login"
-                  className="px-3.5 py-1.5 text-xs font-semibold text-amber-100 hover:text-white rounded-full hover:bg-white/10 transition-all whitespace-nowrap"
+                  className="px-3.5 py-1.5 text-xs font-semibold text-amber-100 hover:text-white rounded-full hover:bg-white/10 transition-colors whitespace-nowrap"
                 >
-                  Sign in
+                  Sign In
                 </Link>
                 <button
                   type="button"
                   onClick={() => setShowRoleModal(true)}
-                  className="btn-primary text-xs py-1.5 px-4 rounded-full font-semibold shadow-xs hover:scale-[1.02] active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
+                  className="btn-primary text-xs py-1.5 px-4 rounded-full font-semibold shadow-xs transition-colors whitespace-nowrap cursor-pointer"
                 >
                   Register
                 </button>
@@ -435,7 +434,7 @@ const Navbar = () => {
             {/* Mobile hamburger */}
             <motion.button
               whileTap={buttonTap}
-              className="lg:hidden p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-full transition-all cursor-pointer"
+              className="lg:hidden p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-full transition-colors cursor-pointer"
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label="Toggle menu"
             >
@@ -458,7 +457,7 @@ const Navbar = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: TIMING.micro }}
-              className="absolute inset-0 bg-black/60 backdrop-blur-xs"
+              className="absolute inset-0 bg-black/60"
               onClick={() => setMobileOpen(false)}
             />
 
@@ -473,13 +472,13 @@ const Navbar = () => {
               {/* User profile banner in mobile menu if authenticated */}
               {isAuthenticated && (
                 <div className="mx-4 mt-3 p-3 rounded-xl bg-white/10 border border-white/15 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-amber-600 to-amber-400 text-white flex items-center justify-center font-bold text-base uppercase shrink-0 ring-1 ring-white/20">
+                  <div className="w-10 h-10 rounded-full bg-amber-600 text-white flex items-center justify-center font-bold text-base uppercase shrink-0 ring-1 ring-white/20">
                     {user?.name?.charAt(0) || 'U'}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-white truncate">{user?.name}</p>
                     <p className="text-xs text-white/60 truncate">{user?.email}</p>
-                    <span className="inline-block mt-0.5 text-[9px] uppercase font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/30">
+                    <span className="inline-block mt-0.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/30">
                       {roleLabel}
                     </span>
                   </div>
@@ -492,7 +491,7 @@ const Navbar = () => {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search items..."
+                  placeholder="Search cakes, mithai and more"
                   className="flex-1 px-2 py-1.5 bg-transparent text-white text-xs placeholder-white/50 focus:outline-none"
                 />
                 <button type="submit" className="p-1 text-white/70">
@@ -505,7 +504,7 @@ const Navbar = () => {
                   <Link
                     key={link.to}
                     to={link.to}
-                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                       isActive(link.to)
                         ? 'bg-white/15 text-white font-semibold'
                         : 'text-amber-100/80 hover:text-white hover:bg-white/10'
@@ -520,13 +519,13 @@ const Navbar = () => {
                   <Link
                     to="/cart"
                     onClick={() => setMobileOpen(false)}
-                    className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-amber-100/80 hover:text-white hover:bg-white/10 transition-all"
+                    className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-amber-100/80 hover:text-white hover:bg-white/10 transition-colors"
                   >
                     <span className="flex items-center gap-2">
                       <ShoppingCart className="w-4 h-4 text-amber-300" />
                       <span>Shopping Cart</span>
                     </span>
-                    {cartCount > 0 && <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold">{cartCount}</span>}
+                    {cartCount > 0 && <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[11px] font-bold">{cartCount}</span>}
                   </Link>
                 )}
 
@@ -535,10 +534,10 @@ const Navbar = () => {
                     <Link
                       to={getDashboardLink()}
                       onClick={() => setMobileOpen(false)}
-                      className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium text-amber-100/80 hover:text-white hover:bg-white/10 transition-all"
+                      className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium text-amber-100/80 hover:text-white hover:bg-white/10 transition-colors"
                     >
                       <LayoutDashboard className="w-4 h-4 text-amber-300" />
-                      <span>{user?.role === 'admin' ? 'Admin Portal' : user?.role === 'seller' ? 'Baker Dashboard' : 'My Dashboard'}</span>
+                      <span>{user?.role === 'admin' ? 'Admin Panel' : user?.role === 'seller' ? 'My Bakery' : 'My Account'}</span>
                     </Link>
 
                     {user?.role === 'seller' && (
@@ -546,7 +545,7 @@ const Navbar = () => {
                         <Link
                           to="/seller/orders"
                           onClick={() => setMobileOpen(false)}
-                          className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium text-amber-100/80 hover:text-white hover:bg-white/10 transition-all"
+                          className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium text-amber-100/80 hover:text-white hover:bg-white/10 transition-colors"
                         >
                           <ShoppingBag className="w-4 h-4 text-amber-300" />
                           <span>Orders</span>
@@ -554,10 +553,10 @@ const Navbar = () => {
                         <Link
                           to="/seller/items"
                           onClick={() => setMobileOpen(false)}
-                          className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium text-amber-100/80 hover:text-white hover:bg-white/10 transition-all"
+                          className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium text-amber-100/80 hover:text-white hover:bg-white/10 transition-colors"
                         >
                           <Package className="w-4 h-4 text-amber-300" />
-                          <span>Manage Items</span>
+                          <span>My Items</span>
                         </Link>
                       </>
                     )}
@@ -566,7 +565,7 @@ const Navbar = () => {
                       <Link
                         to="/admin/sellers"
                         onClick={() => setMobileOpen(false)}
-                        className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium text-amber-100/80 hover:text-white hover:bg-white/10 transition-all"
+                        className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium text-amber-100/80 hover:text-white hover:bg-white/10 transition-colors"
                       >
                         <ShieldCheck className="w-4 h-4 text-amber-300" />
                         <span>Seller Approvals</span>
@@ -579,19 +578,19 @@ const Navbar = () => {
                   {isAuthenticated ? (
                     <button
                       onClick={handleLogout}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-red-300 hover:bg-red-500/10 transition-all"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-red-300 hover:bg-red-500/10 transition-colors"
                     >
                       <LogOut className="w-3.5 h-3.5" />
-                      Sign out
+                      Sign Out
                     </button>
                   ) : (
                     <div className="flex items-center gap-2">
                       <Link
                         to="/login"
                         onClick={() => setMobileOpen(false)}
-                        className="px-3 py-1.5 text-xs font-medium text-amber-100 hover:text-white rounded-full hover:bg-white/10 transition-all"
+                        className="px-3 py-1.5 text-xs font-medium text-amber-100 hover:text-white rounded-full hover:bg-white/10 transition-colors"
                       >
-                        Sign in
+                        Sign In
                       </Link>
                       <button
                         type="button"

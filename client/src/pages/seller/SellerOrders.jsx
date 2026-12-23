@@ -2,51 +2,36 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
+import { dateAndTime } from '../../utils/dates';
 import { useLiveAlert } from '../../hooks/useLiveAlert';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import {
   ORDER_STATUS,
-  ORDER_LIFECYCLE,
   NEXT_ORDER_STATUS,
-  PAYMENT_STATUS
+  PAYMENT_STATUS,
+  PAYMENT_METHOD,
+  paymentMethodLabel
 } from '../../config/orderConstants';
 import {
+  Package,
   ShoppingBag,
-  Clock,
   CheckCircle2,
   ChefHat,
-  Truck,
   PartyPopper,
   XCircle,
   MapPin,
   Phone,
   User,
   FileText,
-  AlertCircle,
-  ArrowRight,
-  Filter,
-  DollarSign
+  AlertCircle
 } from 'lucide-react';
-import { buttonTap, TIMING, EASING } from '../../animations/motion';
-
-const formatTimestamp = (dateStr) => {
-  if (!dateStr) return '';
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return '';
-  return d.toLocaleString('en-PK', {
-    day: 'numeric',
-    month: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true
-  });
-};
+import { buttonTap, TIMING } from '../../animations/motion';
 
 const NEXT_STEP_LABELS = {
-  [ORDER_STATUS.ACCEPTED]: { label: 'Start Baking (Preparing)', icon: ChefHat },
-  [ORDER_STATUS.PREPARING]: { label: 'Mark as Packaged (Ready)', icon: ShoppingBag },
-  [ORDER_STATUS.READY]: { label: 'Mark as Delivered (Completed)', icon: PartyPopper }
+  [ORDER_STATUS.ACCEPTED]: { label: 'Start Preparing', icon: ChefHat },
+  [ORDER_STATUS.PREPARING]: { label: 'Mark as Ready', icon: ShoppingBag },
+  [ORDER_STATUS.READY]: { label: 'Mark as Completed', icon: PartyPopper }
 };
 
 const SellerOrders = () => {
@@ -93,7 +78,7 @@ const SellerOrders = () => {
       setProcessingOrderId(orderId);
       const res = await api.patch(`/orders/${orderId}/accept`);
       if (res.data?.success) {
-        toast.success(res.data.message || 'Order accepted!');
+        toast.success(res.data.message || 'Order accepted.');
         setOrders((prev) =>
           prev.map((o) => (o._id === orderId ? res.data.order : o))
         );
@@ -124,7 +109,7 @@ const SellerOrders = () => {
       });
 
       if (res.data?.success) {
-        toast.info('Order marked as rejected.');
+        toast.info('Order rejected.');
         setOrders((prev) =>
           prev.map((o) => (o._id === rejectModalOrder._id ? res.data.order : o))
         );
@@ -167,24 +152,23 @@ const SellerOrders = () => {
   });
 
   return (
-    <div className="page-container py-8 max-w-5xl mx-auto space-y-6">
+    <div className="page-container py-8 space-y-6">
       {/* Title Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-bakery-200 pb-4">
+      <div className="page-head">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-chocolate flex items-center gap-2.5">
-            <ShoppingBag className="w-7 h-7 text-caramel" />
-            <span>Bakery Orders Management</span>
+          <h1 className="page-title flex flex-wrap items-center gap-3">
+            <span>Orders</span>
           </h1>
-          <p className="text-xs text-bakery-600 mt-0.5">
-            Manage incoming orders, update baking stages sequentially, and track Cash on Delivery.
+          <p className="text-sm text-bakery-600 mt-1">
+            Accept new orders and update each step
           </p>
         </div>
 
         <Link
           to="/seller/dashboard"
-          className="btn-secondary text-xs py-2 px-4 inline-flex items-center gap-1.5 self-start sm:self-auto"
+          className="btn-secondary self-start sm:self-auto"
         >
-          <span>Baker Dashboard</span>
+          <span>My Bakery</span>
         </Link>
       </div>
 
@@ -201,26 +185,26 @@ const SellerOrders = () => {
       )}
 
       {/* Filter Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-bakery-200 pb-3">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           onClick={() => setFilterStatus('all')}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+          className={`h-9 px-3 rounded-lg text-sm font-semibold border transition-colors ${
             filterStatus === 'all'
-              ? 'bg-chocolate text-white shadow-xs'
-              : 'bg-white text-bakery-700 border border-bakery-200 hover:bg-bakery-50'
+              ? 'bg-[#1C2B5E] text-white border-[#1C2B5E]'
+              : 'bg-white text-chocolate border-bakery-200 hover:bg-bakery-100'
           }`}
         >
-          All Orders ({orders.length})
+          All ({orders.length})
         </button>
         <button
           onClick={() => setFilterStatus('active')}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+          className={`h-9 px-3 rounded-lg text-sm font-semibold border transition-colors ${
             filterStatus === 'active'
-              ? 'bg-chocolate text-white shadow-xs'
-              : 'bg-white text-bakery-700 border border-bakery-200 hover:bg-bakery-50'
+              ? 'bg-[#1C2B5E] text-white border-[#1C2B5E]'
+              : 'bg-white text-chocolate border-bakery-200 hover:bg-bakery-100'
           }`}
         >
-          Active / In Progress (
+          Active (
           {
             orders.filter((o) =>
               [ORDER_STATUS.PLACED, ORDER_STATUS.ACCEPTED, ORDER_STATUS.PREPARING, ORDER_STATUS.READY].includes(o.status)
@@ -230,30 +214,30 @@ const SellerOrders = () => {
         </button>
         <button
           onClick={() => setFilterStatus(ORDER_STATUS.PLACED)}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+          className={`h-9 px-3 rounded-lg text-sm font-semibold border transition-colors ${
             filterStatus === ORDER_STATUS.PLACED
-              ? 'bg-amber-600 text-white shadow-xs'
-              : 'bg-white text-bakery-700 border border-bakery-200 hover:bg-bakery-50'
+              ? 'bg-[#1C2B5E] text-white border-[#1C2B5E]'
+              : 'bg-white text-chocolate border-bakery-200 hover:bg-bakery-100'
           }`}
         >
           Placed ({orders.filter((o) => o.status === ORDER_STATUS.PLACED).length})
         </button>
         <button
           onClick={() => setFilterStatus(ORDER_STATUS.COMPLETED)}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+          className={`h-9 px-3 rounded-lg text-sm font-semibold border transition-colors ${
             filterStatus === ORDER_STATUS.COMPLETED
-              ? 'bg-emerald-700 text-white shadow-xs'
-              : 'bg-white text-bakery-700 border border-bakery-200 hover:bg-bakery-50'
+              ? 'bg-[#1C2B5E] text-white border-[#1C2B5E]'
+              : 'bg-white text-chocolate border-bakery-200 hover:bg-bakery-100'
           }`}
         >
           Completed ({orders.filter((o) => o.status === ORDER_STATUS.COMPLETED).length})
         </button>
         <button
           onClick={() => setFilterStatus(ORDER_STATUS.REJECTED)}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+          className={`h-9 px-3 rounded-lg text-sm font-semibold border transition-colors ${
             filterStatus === ORDER_STATUS.REJECTED
-              ? 'bg-red-700 text-white shadow-xs'
-              : 'bg-white text-bakery-700 border border-bakery-200 hover:bg-bakery-50'
+              ? 'bg-[#1C2B5E] text-white border-[#1C2B5E]'
+              : 'bg-white text-chocolate border-bakery-200 hover:bg-bakery-100'
           }`}
         >
           Rejected ({orders.filter((o) => o.status === ORDER_STATUS.REJECTED).length})
@@ -267,14 +251,14 @@ const SellerOrders = () => {
           <p className="text-xs text-bakery-600 font-medium">Loading orders...</p>
         </div>
       ) : filteredOrders.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-bakery-200 p-12 text-center max-w-md mx-auto shadow-xs space-y-4">
-          <div className="w-16 h-16 rounded-full bg-amber-50 text-caramel mx-auto flex items-center justify-center font-bold text-2xl border border-amber-200">
-            📦
+        <div className="card-bakery p-10 text-center space-y-3">
+          <div className="w-16 h-16 rounded-2xl bg-[#EEF0F6] text-chocolate mx-auto flex items-center justify-center">
+            <Package className="w-8 h-8" />
           </div>
-          <h2 className="text-xl font-serif font-bold text-chocolate">No Orders in this View</h2>
+          <h2 className="text-xl font-serif font-bold text-chocolate">No orders here</h2>
           <p className="text-xs text-bakery-600">
             {filterStatus === 'all'
-              ? 'You have not received any orders yet. As buyers place orders for your bakery treats, they will appear here.'
+              ? 'Orders from buyers will show here.'
               : `There are currently no orders with status '${filterStatus}'.`}
           </p>
         </div>
@@ -291,17 +275,17 @@ const SellerOrders = () => {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: TIMING.normal }}
-                className="bg-white rounded-2xl border border-bakery-200 overflow-hidden shadow-xs hover:border-bakery-300 transition-colors divide-y divide-bakery-100"
+                className="card-bakery overflow-hidden divide-y divide-bakery-200"
               >
                 {/* Order Header Row */}
-                <div className="p-4 sm:p-5 bg-bakery-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-serif font-bold text-chocolate text-base">
                         Order #{order.orderNumber || order._id}
                       </span>
                       <span
-                        className={`text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full border ${
+                        className={`text-xs font-semibold px-2 py-0.5 rounded-md border ${
                           order.status === ORDER_STATUS.COMPLETED
                             ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
                             : order.status === ORDER_STATUS.REJECTED
@@ -314,23 +298,23 @@ const SellerOrders = () => {
                         {order.status}
                       </span>
                       <span
-                        className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full border ${
+                        className={`text-xs font-semibold px-2 py-0.5 rounded-md border ${
                           order.paymentStatus === PAYMENT_STATUS.COLLECTED
                             ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                             : 'bg-amber-50 text-amber-800 border-amber-200'
                         }`}
                       >
-                        COD: {order.paymentStatus}
+                        {order.paymentMethod || PAYMENT_METHOD.COD}: {order.paymentStatus}
                       </span>
                     </div>
                     <p className="text-xs text-bakery-600">
-                      Placed on: {formatTimestamp(order.createdAt)}
+                      Placed on: {dateAndTime(order.createdAt)}
                     </p>
                   </div>
 
                   <div className="flex sm:flex-col items-baseline sm:items-end justify-between sm:justify-center">
-                    <span className="text-[11px] text-bakery-500 uppercase tracking-wider hidden sm:block">
-                      Order Total
+                    <span className="text-[11px] text-bakery-500 hidden sm:block">
+                      Total
                     </span>
                     <strong className="font-serif font-bold text-caramel text-base sm:text-lg">
                       Rs. {order.totalAmount?.toLocaleString()}
@@ -339,17 +323,17 @@ const SellerOrders = () => {
                 </div>
 
                 {/* Body: Items & Details */}
-                <div className="p-4 sm:p-5 space-y-4">
+                <div className="p-5 space-y-4">
                   {/* Ordered Items List */}
                   <div className="space-y-2">
-                    <span className="text-[10px] font-bold text-bakery-500 uppercase tracking-wider block">
-                      Ordered Items:
+                    <span className="text-[11px] font-bold text-bakery-500 block">
+                      Items
                     </span>
                     <div className="space-y-1.5">
                       {order.items?.map((it, i) => (
                         <div
                           key={i}
-                          className="flex items-center justify-between text-xs bg-bakery-50/70 p-2.5 rounded-xl border border-bakery-200/70"
+                          className="flex items-start justify-between gap-4 text-sm"
                         >
                           <div>
                             <span className="font-semibold text-chocolate">{it.name}</span>
@@ -357,7 +341,7 @@ const SellerOrders = () => {
                             {it.selectedSize && <span className="text-bakery-600 text-[11px]"> · Size: {it.selectedSize}</span>}
                             {it.selectedFlavor && <span className="text-bakery-600 text-[11px]"> · Flavor: {it.selectedFlavor}</span>}
                             {it.customizationNote && (
-                              <p className="text-[11px] text-amber-900 font-medium italic mt-0.5">
+                              <p className="text-[11px] text-amber-900 font-medium mt-0.5">
                                 Note: "{it.customizationNote}"
                               </p>
                             )}
@@ -371,7 +355,7 @@ const SellerOrders = () => {
                   </div>
 
                   {/* Buyer & Delivery Details */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-amber-50/40 p-3.5 rounded-xl border border-amber-100">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-6 text-sm pt-4 border-t border-bakery-200">
                     <div className="space-y-1">
                       <div className="flex items-center gap-1.5 font-semibold text-chocolate">
                         <User className="w-3.5 h-3.5 text-caramel" />
@@ -404,15 +388,15 @@ const SellerOrders = () => {
                   {/* Rejection notice if already rejected */}
                   {order.status === ORDER_STATUS.REJECTED && (
                     <div className="p-3 bg-red-50 rounded-xl border border-red-200 text-xs text-red-800 space-y-0.5">
-                      <strong className="block font-bold">Rejection Reason:</strong>
-                      <p className="italic">"{order.rejectionReason}"</p>
+                      <strong className="block font-bold">Reason</strong>
+                      <p className="break-words">"{order.rejectionReason}"</p>
                     </div>
                   )}
 
                   {/* Actions Bar */}
-                  <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-bakery-100">
-                    <div className="text-[11px] text-bakery-500">
-                      Payment method: <strong className="text-chocolate">Cash on Delivery (COD)</strong>
+                  <div className="pt-4 flex flex-wrap items-center justify-between gap-3 border-t border-bakery-200">
+                    <div className="text-sm text-bakery-600">
+                      Payment method: <strong className="text-chocolate">{paymentMethodLabel(order.paymentMethod)}</strong>
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -423,21 +407,20 @@ const SellerOrders = () => {
                             type="button"
                             onClick={() => handleOpenRejectModal(order)}
                             disabled={isProcessing}
-                            className="px-3.5 py-2 rounded-xl border border-red-300 text-red-700 hover:bg-red-50 text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+                            className="px-5 py-2.5 rounded-lg border border-red-300 text-red-700 hover:bg-red-50 text-sm font-semibold transition-colors inline-flex items-center gap-2"
                           >
                             <XCircle className="w-3.5 h-3.5 text-red-600" />
                             <span>Reject</span>
                           </button>
                           <motion.button
-                            whileHover={{ scale: 1.02 }}
                             whileTap={buttonTap}
                             type="button"
                             onClick={() => handleAcceptOrder(order._id)}
                             disabled={isProcessing}
-                            className="btn-primary py-2 px-4 text-xs font-bold inline-flex items-center gap-1.5 shadow-xs"
+                            className="btn-primary whitespace-nowrap"
                           >
                             <CheckCircle2 className="w-4 h-4" />
-                            <span>{isProcessing ? 'Accepting...' : 'Accept Order'}</span>
+                            <span>{isProcessing ? 'Accepting...' : 'Accept'}</span>
                           </motion.button>
                         </>
                       )}
@@ -445,12 +428,11 @@ const SellerOrders = () => {
                       {/* In-Progress Steps: Move to next step only */}
                       {[ORDER_STATUS.ACCEPTED, ORDER_STATUS.PREPARING, ORDER_STATUS.READY].includes(order.status) && (
                         <motion.button
-                          whileHover={{ scale: 1.02 }}
                           whileTap={buttonTap}
                           type="button"
                           onClick={() => handleUpdateStatus(order._id, order.status)}
                           disabled={isProcessing}
-                          className="btn-primary py-2 px-4 text-xs font-bold inline-flex items-center gap-1.5 shadow-xs"
+                          className="btn-primary whitespace-nowrap"
                         >
                           {NextStepIcon && <NextStepIcon className="w-4 h-4" />}
                           <span>{isProcessing ? 'Updating...' : `Update Status (${NEXT_ORDER_STATUS[order.status]})`}</span>
@@ -459,9 +441,9 @@ const SellerOrders = () => {
 
                       {/* Completed State */}
                       {order.status === ORDER_STATUS.COMPLETED && (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">
+                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700">
                           <CheckCircle2 className="w-4 h-4" />
-                          <span>Order Completed · Payment Collected</span>
+                          <span>Completed and paid</span>
                         </span>
                       )}
                     </div>
@@ -476,7 +458,7 @@ const SellerOrders = () => {
       {/* Rejection Modal (Reason Required) */}
       <AnimatePresence>
         {rejectModalOrder && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -493,7 +475,7 @@ const SellerOrders = () => {
                     Reject Order #{rejectModalOrder.orderNumber || rejectModalOrder._id}
                   </h3>
                   <p className="text-xs text-bakery-600">
-                    A rejection reason is required so the buyer understands why the order cannot be fulfilled.
+                    Tell the buyer why. They will see this reason.
                   </p>
                 </div>
               </div>
@@ -506,14 +488,14 @@ const SellerOrders = () => {
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-bakery-700 mb-1.5 uppercase tracking-wider">
-                  Rejection Reason <span className="text-red-500">*</span>
+                <label className="block text-xs font-semibold text-bakery-700 mb-1.5">
+                  Reason <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   rows={3}
                   value={rejectionReason}
                   onChange={(e) => setRejectionReason(e.target.value)}
-                  placeholder="e.g. Kitchen fully booked for today, ingredients out of stock, delivery location outside range..."
+                  placeholder="e.g. Fully booked today"
                   className="input-bakery text-xs"
                   required
                 />
@@ -533,7 +515,7 @@ const SellerOrders = () => {
                   disabled={processingOrderId === rejectModalOrder._id}
                   className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors shadow-xs"
                 >
-                  {processingOrderId === rejectModalOrder._id ? 'Rejecting...' : 'Confirm Rejection'}
+                  {processingOrderId === rejectModalOrder._id ? 'Rejecting...' : 'Reject Order'}
                 </button>
               </div>
             </motion.div>

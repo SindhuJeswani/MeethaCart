@@ -35,7 +35,7 @@ const Login = () => {
     setEmailError('');
 
     if (!email || !password) {
-      setError('Please provide both email and password.');
+      setError('Please enter your email and password.');
       triggerShake();
       return;
     }
@@ -81,18 +81,18 @@ const Login = () => {
   };
 
   const benefits = [
-    'Browse hundreds of handcrafted cakes, fresh mithai, and savory treats',
-    'Order directly from verified artisanal home bakers in your city',
-    'Custom requests for birthdays, anniversaries, and party celebrations'
+    'Cakes, mithai and savoury bakes',
+    'Order from home bakers in your city',
+    'Ask for a custom cake for your event'
   ];
 
   return (
     <AuthLayout
-      headline="Handcrafted cakes and bakes from local artisans"
+      headline="Homemade cakes and bakes from home bakers"
       benefits={benefits}
-      footerNote="Protected with Secure Sign-in"
+      footerNote="Pay cash on delivery or from your wallet"
       formTitle="Sign in to your account"
-      formSubtitle="Enter your verified email and password to access your bakery orders"
+      formSubtitle="Use the email you signed up with"
       footerLinkText="Don't have an account yet?"
       footerLinkAction="Create one here"
       footerLinkTo="/register"
@@ -131,7 +131,7 @@ const Login = () => {
       >
         {/* Email Address */}
         <div>
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-bakery-700/90 mb-2">
+          <label className="block text-[11px] font-bold text-bakery-700/90 mb-2">
             Email address <span className="text-rose-500">*</span>
           </label>
           <div className="relative group">
@@ -162,7 +162,7 @@ const Login = () => {
         {/* Password */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-bakery-700/90">
+            <label className="block text-[11px] font-bold text-bakery-700/90">
               Password <span className="text-rose-500">*</span>
             </label>
             <Link
@@ -197,18 +197,17 @@ const Login = () => {
 
         {/* Submit with hover lift & tactile press */}
         <motion.button
-          whileHover={{ scale: 1.015, y: -1 }}
           whileTap={buttonTap}
           type="submit"
           id="login-submit-btn"
           disabled={isSubmitting}
-          className="btn-primary w-full py-3.5 text-sm font-bold shadow-md transition-all duration-200 mt-2 flex items-center justify-center gap-2"
+          className="btn-primary w-full py-3.5 text-sm font-bold shadow-md transition-colors duration-200 mt-2 flex items-center justify-center gap-2"
         >
           {isSubmitting ? (
             <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
           ) : (
             <>
-              <span>Sign in</span>
+              <span>Sign In</span>
               <ArrowRight className="w-4 h-4" />
             </>
           )}
@@ -218,7 +217,7 @@ const Login = () => {
       {/* Security note */}
       <div className="pt-4 border-t border-amber-950/[0.06] mt-6 flex items-center gap-2 text-xs text-bakery-600 bg-amber-50/40 p-3 rounded-xl border border-amber-950/[0.04]">
         <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-        <span className="font-medium">Every account is confirmed with a code sent by email.</span>
+        <span className="font-medium">We confirm every account with a code sent by email.</span>
       </div>
     </AuthLayout>
   );

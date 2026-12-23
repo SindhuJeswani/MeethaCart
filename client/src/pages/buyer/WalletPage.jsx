@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
+import { dateAndTime } from '../../utils/dates';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useSettings } from '../../context/SettingsContext';
@@ -13,7 +14,6 @@ import {
   PlusCircle,
   CheckCircle2,
   XCircle,
-  ShieldCheck,
   RefreshCw,
   Info,
   Receipt,
@@ -27,10 +27,10 @@ import {
 } from '../../animations/motion';
 
 const TOPUP_METHODS = [
-  { id: 'Demo Card', label: 'Demo Card' },
-  { id: 'EasyPaisa (Demo)', label: 'EasyPaisa (Demo)' },
-  { id: 'JazzCash (Demo)', label: 'JazzCash (Demo)' },
-  { id: 'Bank Transfer (Demo)', label: 'Bank Transfer (Demo)' }
+  { id: 'Card', label: 'Card' },
+  { id: 'EasyPaisa', label: 'EasyPaisa' },
+  { id: 'JazzCash', label: 'JazzCash' },
+  { id: 'Bank Transfer', label: 'Bank Transfer' }
 ];
 
 const QUICK_AMOUNTS = [500, 1000, 2000, 5000];
@@ -46,7 +46,7 @@ const WalletPage = () => {
   const [loadError, setLoadError] = useState('');
 
   const [topUpAmount, setTopUpAmount] = useState('2000');
-  const [selectedMethod, setSelectedMethod] = useState('Demo Card');
+  const [selectedMethod, setSelectedMethod] = useState('Card');
   const [isProcessing, setIsProcessing] = useState(false);
   const [formError, setFormError] = useState('');
   const [statusModal, setStatusModal] = useState(null); // { type: 'success'|'error', message: string } | null
@@ -90,7 +90,7 @@ const WalletPage = () => {
     }
 
     if (numericVal > demoWalletMaxTopup) {
-      const msg = `Maximum single demo top-up is Rs. ${demoWalletMaxTopup.toLocaleString()}`;
+      const msg = `You can add up to Rs. ${demoWalletMaxTopup.toLocaleString()} at one time`;
       setFormError(msg);
       toast.error(msg);
       return;
@@ -110,9 +110,9 @@ const WalletPage = () => {
           type: 'success',
           message:
             res.data.message ||
-            `Rs. ${Math.round(numericVal).toLocaleString()} added to your demo wallet.`
+            `Rs. ${Math.round(numericVal).toLocaleString()} added to your wallet.`
         });
-        toast.success(res.data.message || 'Demo funds added!');
+        toast.success(res.data.message || 'Money added.');
       } else {
         const msg = res.data?.message || 'Transaction failed. Please try again later.';
         setFormError(msg);
@@ -129,27 +129,18 @@ const WalletPage = () => {
     }
   };
 
-  const formatDate = (dateStr) => {
-    if (!dateStr) return '—';
-    return new Date(dateStr).toLocaleString('en-PK', {
-      dateStyle: 'medium',
-      timeStyle: 'short'
-    });
-  };
-
   return (
-    <div className="page-container py-8 max-w-4xl mx-auto space-y-6">
+    <div className="page-container py-8 space-y-6">
       {/* Page Title */}
-      <div className="border-b border-bakery-200 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="page-head">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-chocolate flex items-center gap-2.5">
-            <Wallet className="w-7 h-7 text-caramel" />
-            <span>MeethaCart Demo Wallet</span>
+          <h1 className="page-title flex flex-wrap items-center gap-3">
+            <span>My Wallet</span>
           </h1>
-          <p className="text-xs text-bakery-600 mt-0.5">
+          <p className="text-sm text-bakery-600 mt-1">
             {isBuyer
-              ? 'Manage demo credits for instant checkout and automatic order refunds.'
-              : 'Track your bakery earnings from Demo Wallet orders.'}
+              ? 'Add money, pay for orders and get refunds'
+              : 'Money from orders paid by wallet'}
           </p>
         </div>
 
@@ -168,8 +159,8 @@ const WalletPage = () => {
       <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
         <Info className="w-4 h-4 text-caramel shrink-0 mt-0.5" />
         <div>
-          <span className="font-bold">Demonstration Wallet Only:</span>{' '}
-          This internal wallet is for academic demonstration only and does not process or store real money.
+          <span className="font-bold">Please note:</span>{' '}
+          this wallet does not use real money.
         </div>
       </div>
 
@@ -185,36 +176,32 @@ const WalletPage = () => {
         variants={fadeUp}
         initial="hidden"
         animate="visible"
-        className="rounded-3xl bg-gradient-to-br from-[#4A2C1A] via-[#5C3721] to-[#3B2112] text-white p-6 sm:p-8 shadow-warm relative overflow-hidden"
+        className="rounded-2xl bg-chocolate text-white p-5 sm:p-6"
       >
-        <div className="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-amber-400/10 pointer-events-none" />
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 relative z-10">
-          <div className="space-y-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/10 text-amber-200 border border-white/15">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Demo Balance · {isBuyer ? 'Buyer' : 'Seller'}</span>
-            </span>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="space-y-1">
+            <span className="block text-sm text-white/80">Balance</span>
             <div className="text-3xl sm:text-4xl font-serif font-bold text-white">
               Rs. {isLoading ? '...' : <AnimatedCounter value={balance} />}
             </div>
-            <p className="text-xs text-amber-100/80">
+            <p className="text-sm text-white/80">
               {isBuyer
-                ? 'Use your wallet balance at checkout or receive instant refunds for rejected orders.'
-                : 'Credited automatically when buyers complete orders paid via Demo Wallet.'}
+                ? 'You can use this at checkout'
+                : 'Added when an order paid by wallet is completed'}
             </p>
           </div>
 
           <div className="flex flex-wrap gap-2.5">
             <Link
               to={isBuyer ? '/items' : '/seller/orders'}
-              className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-chocolate font-bold text-xs transition-colors shadow-xs"
+              className="btn-secondary"
             >
-              {isBuyer ? 'Browse Bakes' : 'View Orders'}
+              {isBuyer ? 'Browse Items' : 'View Orders'}
             </Link>
             {isBuyer && (
               <Link
                 to="/cart"
-                className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/20 transition-colors"
+                className="inline-flex items-center px-5 py-2.5 rounded-lg text-sm font-semibold text-white border border-white/40 hover:bg-white/10 transition-colors"
               >
                 Go to Cart
               </Link>
@@ -223,13 +210,13 @@ const WalletPage = () => {
         </div>
       </motion.div>
 
-      <div className={`grid grid-cols-1 ${isBuyer ? 'lg:grid-cols-12' : ''} gap-6 items-start`}>
+      <div className={`grid grid-cols-1 ${isBuyer ? 'lg:grid-cols-12' : ''} gap-6 items-stretch`}>
         {/* Add Demo Funds Form (Buyers) */}
         {isBuyer && (
           <div className="lg:col-span-5 bg-white rounded-2xl border border-bakery-200 p-6 shadow-warm space-y-4">
             <h2 className="font-serif font-bold text-chocolate text-base flex items-center gap-2 border-b border-bakery-100 pb-3">
               <PlusCircle className="w-5 h-5 text-caramel" />
-              <span>Add Demo Funds</span>
+              <span>Add Money</span>
             </h2>
 
             {formError && (
@@ -241,8 +228,8 @@ const WalletPage = () => {
 
             <form onSubmit={handleTopUp} noValidate className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-bakery-700 mb-1.5">
-                  Amount (PKR) <span className="text-red-500">*</span>
+                <label className="block text-xs font-semibold text-bakery-700 mb-1.5">
+                  Amount (Rs.) <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="number"
@@ -254,11 +241,11 @@ const WalletPage = () => {
                     setTopUpAmount(e.target.value);
                     setFormError('');
                   }}
-                  placeholder="Enter amount (e.g. 2000)"
+                  placeholder="e.g. 2000"
                   className="input-bakery text-sm font-semibold"
                   required
                 />
-                <div className="flex flex-wrap gap-1.5 mt-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-2 mt-2">
                   {QUICK_AMOUNTS.map((amt) => (
                     <button
                       key={amt}
@@ -267,7 +254,7 @@ const WalletPage = () => {
                         setTopUpAmount(String(amt));
                         setFormError('');
                       }}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                      className={`h-9 rounded-lg text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer ${
                         Number(topUpAmount) === amt
                           ? 'bg-caramel text-white border-caramel'
                           : 'bg-bakery-50 text-bakery-700 border-bakery-200 hover:bg-amber-50'
@@ -280,8 +267,8 @@ const WalletPage = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-bakery-700 mb-1.5">
-                  Demo Funding Source
+                <label className="block text-xs font-semibold text-bakery-700 mb-1.5">
+                  Add from
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {TOPUP_METHODS.map((m) => (
@@ -289,9 +276,9 @@ const WalletPage = () => {
                       key={m.id}
                       type="button"
                       onClick={() => setSelectedMethod(m.id)}
-                      className={`p-2.5 rounded-xl text-xs font-semibold border text-left transition-all cursor-pointer ${
+                      className={`h-10 px-3 rounded-lg text-sm font-medium border text-left transition-colors cursor-pointer ${
                         selectedMethod === m.id
-                          ? 'border-caramel bg-amber-50 text-chocolate ring-1 ring-caramel/30'
+                          ? 'border-[#1C2B5E] bg-[#EEF0F6] text-chocolate'
                           : 'border-bakery-200 bg-white text-bakery-600 hover:bg-bakery-50'
                       }`}
                     >
@@ -302,21 +289,20 @@ const WalletPage = () => {
               </div>
 
               <motion.button
-                whileHover={{ scale: 1.01 }}
                 whileTap={buttonTap}
                 type="submit"
                 disabled={isProcessing}
-                className="btn-primary w-full py-3 px-4 text-xs font-bold flex items-center justify-center gap-2"
+                className="btn-primary w-full"
               >
                 {isProcessing ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>Adding Demo Funds...</span>
+                    <span>Adding...</span>
                   </>
                 ) : (
                   <>
                     <PlusCircle className="w-4 h-4" />
-                    <span>Add Demo Funds</span>
+                    <span>Add Money</span>
                   </>
                 )}
               </motion.button>
@@ -333,7 +319,7 @@ const WalletPage = () => {
           <div className="flex items-center justify-between border-b border-bakery-100 pb-3">
             <h2 className="font-serif font-bold text-chocolate text-base flex items-center gap-2">
               <Receipt className="w-5 h-5 text-caramel" />
-              <span>Transaction History</span>
+              <span>History</span>
             </h2>
             <span className="text-xs text-bakery-500">
               {transactions.length} record{transactions.length !== 1 ? 's' : ''}
@@ -342,16 +328,16 @@ const WalletPage = () => {
 
           {isLoading ? (
             <div className="py-10 text-center text-xs text-bakery-500">
-              Loading transactions...
+              Loading...
             </div>
           ) : transactions.length === 0 ? (
             <div className="py-10 text-center space-y-2">
               <Wallet className="w-8 h-8 text-bakery-300 mx-auto" />
-              <p className="text-sm font-semibold text-chocolate">No transactions yet</p>
+              <p className="text-sm font-semibold text-chocolate">Nothing here yet</p>
               <p className="text-xs text-bakery-500">
                 {isBuyer
-                  ? 'Add demo funds or pay for an order using your wallet to see records here.'
-                  : 'Wallet payouts from completed orders will appear here.'}
+                  ? 'Add money or pay for an order to see it here.'
+                  : 'Money from completed orders will show here.'}
               </p>
             </div>
           ) : (
@@ -386,14 +372,14 @@ const WalletPage = () => {
                         )}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-chocolate truncate">
+                        <p className="text-sm font-semibold text-chocolate">
                           {tx.description}
                         </p>
-                        <p className="text-[11px] text-bakery-500 truncate">
-                          {tx.transactionId} · {formatDate(tx.createdAt)}
+                        <p className="text-xs text-bakery-600 break-words">
+                          {tx.transactionId} · {dateAndTime(tx.createdAt)}
                         </p>
                         <span
-                          className={`inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                          className={`inline-block mt-1 capitalize text-xs font-medium px-2 py-0.5 rounded-md ${
                             tx.status === 'success'
                               ? 'bg-emerald-100 text-emerald-800'
                               : 'bg-red-100 text-red-700'
@@ -412,7 +398,7 @@ const WalletPage = () => {
                       >
                         {isCredit ? '+' : '-'}Rs. {tx.amount?.toLocaleString()}
                       </span>
-                      <span className="block text-[10px] text-bakery-500 capitalize">
+                      <span className="block text-[11px] text-bakery-500 capitalize">
                         {tx.type}
                       </span>
                     </div>
@@ -431,7 +417,7 @@ const WalletPage = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
             onClick={() => setStatusModal(null)}
           >
             <motion.div
@@ -447,7 +433,7 @@ const WalletPage = () => {
                 <XCircle className="w-12 h-12 text-red-600 mx-auto" />
               )}
               <h3 className="font-serif font-bold text-lg text-chocolate">
-                {statusModal.type === 'success' ? 'Demo Funds Added' : 'Transaction Failed'}
+                {statusModal.type === 'success' ? 'Money added' : 'Something went wrong'}
               </h3>
               <p className="text-xs text-bakery-600">{statusModal.message}</p>
               <button

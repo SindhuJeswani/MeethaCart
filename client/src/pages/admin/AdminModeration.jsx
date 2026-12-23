@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import AdminSidebar from '../../components/admin/AdminSidebar';
-import { ShieldAlert, Search, Trash2, RefreshCw } from 'lucide-react';
+import { Search, Trash2, RefreshCw } from 'lucide-react';
 
 const AdminModeration = () => {
   const toast = useToast();
@@ -51,7 +51,7 @@ const AdminModeration = () => {
         { reason: reason.trim() }
       );
       if (res.data?.success) {
-        toast.success('Content removed and owner notified.');
+        toast.success('Removed. The owner has been told.');
         setRemoveTarget(null);
         setReason('');
         fetchContent();
@@ -64,24 +64,23 @@ const AdminModeration = () => {
   };
 
   return (
-    <div className="flex flex-col md:flex-row min-h-[calc(100vh-80px)]">
+    <div className="flex-1 flex flex-col md:flex-row">
       <AdminSidebar />
 
-      <main className="flex-1 p-6 sm:p-8 space-y-6 bg-bakery-50/50 overflow-y-auto">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <main className="admin-main">
+        <div className="page-head">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-chocolate flex items-center gap-2.5">
-              <ShieldAlert className="w-7 h-7 text-amber-600" />
-              <span>Content Moderation</span>
+            <h1 className="page-title flex flex-wrap items-center gap-3">
+              <span>Moderation</span>
             </h1>
-            <p className="text-xs sm:text-sm text-bakery-600 mt-1">
-              Review and remove inappropriate or fake custom requests and bids.
+            <p className="text-sm text-bakery-600 mt-1">
+              Remove custom requests and bids that break the rules
             </p>
           </div>
           <button
             type="button"
             onClick={fetchContent}
-            className="btn-secondary text-xs py-2 px-3.5 inline-flex items-center gap-1.5 self-start sm:self-auto"
+            className="btn-secondary self-start sm:self-auto"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -93,8 +92,8 @@ const AdminModeration = () => {
             <button
               type="button"
               onClick={() => setTab('requests')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
-                tab === 'requests' ? 'bg-chocolate text-white' : 'bg-white border border-bakery-200 text-bakery-700'
+              className={`h-9 px-3 rounded-lg text-sm font-semibold border transition-colors cursor-pointer ${
+                tab === 'requests' ? 'bg-[#1C2B5E] text-white border-[#1C2B5E]' : 'bg-white border-bakery-200 text-chocolate hover:bg-bakery-100'
               }`}
             >
               Custom Requests ({requests.length})
@@ -102,22 +101,22 @@ const AdminModeration = () => {
             <button
               type="button"
               onClick={() => setTab('bids')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
-                tab === 'bids' ? 'bg-chocolate text-white' : 'bg-white border border-bakery-200 text-bakery-700'
+              className={`h-9 px-3 rounded-lg text-sm font-semibold border transition-colors cursor-pointer ${
+                tab === 'bids' ? 'bg-[#1C2B5E] text-white border-[#1C2B5E]' : 'bg-white border-bakery-200 text-chocolate hover:bg-bakery-100'
               }`}
             >
               Bids ({bids.length})
             </button>
           </div>
 
-          <div className="relative min-w-[220px]">
-            <Search className="w-4 h-4 text-bakery-400 absolute left-3 top-2.5" />
+          <div className="relative w-full sm:w-64">
+            <Search className="w-4 h-4 text-bakery-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search content..."
-              className="input-bakery pl-9 text-xs"
+              placeholder="Search"
+              className="input-bakery !pl-9"
             />
           </div>
         </div>
@@ -126,7 +125,7 @@ const AdminModeration = () => {
           <div className="py-12 text-center text-xs text-bakery-500">Loading...</div>
         ) : tab === 'requests' ? (
           requests.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-bakery-200 p-10 text-center text-xs text-bakery-500">
+            <div className="card-bakery p-10 text-center text-sm text-bakery-600">
               No custom requests found.
             </div>
           ) : (
@@ -134,19 +133,19 @@ const AdminModeration = () => {
               {requests.map((r) => (
                 <div
                   key={r._id}
-                  className="bg-white rounded-2xl border border-bakery-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="card-bakery p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="space-y-1">
-                    <h3 className="font-bold text-sm text-chocolate">{r.title}</h3>
-                    <p className="text-xs text-bakery-600">{r.description}</p>
-                    <p className="text-[11px] text-bakery-500">
+                    <h3 className="font-semibold text-base text-chocolate">{r.title}</h3>
+                    <p className="text-sm text-bakery-600">{r.description}</p>
+                    <p className="text-xs text-bakery-600 break-words">
                       Buyer: {r.buyer?.name} ({r.buyer?.email}) · Budget: {r.budget ? `Rs. ${r.budget.toLocaleString()}` : 'Open'} · Status: {r.status}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setRemoveTarget({ kind: 'requests', id: r._id, label: r.title })}
-                    className="btn-secondary text-xs py-1.5 px-3 text-red-600 border-red-200 hover:bg-red-50 inline-flex items-center gap-1 shrink-0"
+                    className="btn-row btn-row-stop shrink-0 self-start sm:self-auto"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Remove</span>
@@ -156,7 +155,7 @@ const AdminModeration = () => {
             </div>
           )
         ) : bids.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-bakery-200 p-10 text-center text-xs text-bakery-500">
+          <div className="card-bakery p-10 text-center text-sm text-bakery-600">
             No bids found.
           </div>
         ) : (
@@ -164,14 +163,14 @@ const AdminModeration = () => {
             {bids.map((b) => (
               <div
                 key={b._id}
-                className="bg-white rounded-2xl border border-bakery-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="card-bakery p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="space-y-1">
-                  <h3 className="font-bold text-sm text-chocolate">
+                  <h3 className="font-semibold text-base text-chocolate">
                     Bid Rs. {b.price?.toLocaleString()} on &ldquo;{b.request?.title || 'Request'}&rdquo;
                   </h3>
-                  <p className="text-xs text-bakery-600">&ldquo;{b.note}&rdquo;</p>
-                  <p className="text-[11px] text-bakery-500">
+                  <p className="text-sm text-bakery-600">&ldquo;{b.note}&rdquo;</p>
+                  <p className="text-xs text-bakery-600 break-words">
                     Baker: {b.seller?.bakeryName || b.seller?.name} ({b.seller?.email}) · Status: {b.status}
                   </p>
                 </div>
@@ -180,7 +179,7 @@ const AdminModeration = () => {
                   onClick={() =>
                     setRemoveTarget({ kind: 'bids', id: b._id, label: `Bid Rs. ${b.price}` })
                   }
-                  className="btn-secondary text-xs py-1.5 px-3 text-red-600 border-red-200 hover:bg-red-50 inline-flex items-center gap-1 shrink-0"
+                  className="btn-row btn-row-stop shrink-0 self-start sm:self-auto"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Remove</span>
@@ -196,7 +195,7 @@ const AdminModeration = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4"
+              className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
               onClick={() => setRemoveTarget(null)}
             >
               <motion.form
@@ -218,7 +217,7 @@ const AdminModeration = () => {
                     rows={3}
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
-                    placeholder="Enter a clear reason (this will be sent to the owner)..."
+                    placeholder="Reason (the owner will see this)"
                     className="input-bakery text-xs"
                     required
                   />
@@ -236,7 +235,7 @@ const AdminModeration = () => {
                     disabled={isRemoving}
                     className="btn-primary text-xs py-2 px-4 bg-red-600 hover:bg-red-700 font-bold"
                   >
-                    {isRemoving ? 'Removing...' : 'Confirm Remove'}
+                    {isRemoving ? 'Removing...' : 'Remove'}
                   </button>
                 </div>
               </motion.form>

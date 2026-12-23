@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
+import { dateAndTime, shortDate } from '../../utils/dates';
 import { useLiveAlert } from '../../hooks/useLiveAlert';
 import { imageUrl } from '../../utils/imageUrl';
 import { useToast } from '../../context/ToastContext';
@@ -80,7 +81,7 @@ const SellerCustomRequests = () => {
       });
 
       if (res.data?.success) {
-        toast.success('Bid submitted successfully!');
+        toast.success('Bid sent.');
         setBidModalReq(null);
         setPrice('');
         setDeliveryTime('');
@@ -108,22 +109,21 @@ const SellerCustomRequests = () => {
   };
 
   return (
-    <div className="page-container py-8 max-w-5xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-bakery-200 pb-4">
+    <div className="page-container py-8 space-y-6">
+      <div className="page-head">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-chocolate flex items-center gap-2.5">
-            <Sparkles className="w-7 h-7 text-caramel" />
-            <span>Open Custom Requests</span>
+          <h1 className="page-title flex flex-wrap items-center gap-3">
+            <span>Custom Requests</span>
           </h1>
-          <p className="text-xs text-bakery-600 mt-0.5">
-            Submit competitive bids on custom cake and dessert requests from buyers.
+          <p className="text-sm text-bakery-600 mt-1">
+            See what buyers need and send them a price
           </p>
         </div>
 
         <button
           type="button"
           onClick={fetchOpenRequests}
-          className="btn-secondary text-xs py-2 px-3 inline-flex items-center gap-1.5 self-start sm:self-auto"
+          className="btn-secondary self-start sm:self-auto"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           <span>Refresh</span>
@@ -138,53 +138,53 @@ const SellerCustomRequests = () => {
       )}
 
       {isLoading ? (
-        <div className="py-14 text-center text-xs text-bakery-500">Loading open requests...</div>
+        <div className="py-14 text-center text-xs text-bakery-500">Loading requests...</div>
       ) : requests.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-bakery-200 py-14 px-4 text-center space-y-2 shadow-xs">
+        <div className="card-bakery py-14 px-4 text-center space-y-2">
           <Sparkles className="w-8 h-8 text-bakery-300 mx-auto" />
-          <h3 className="text-base font-serif font-bold text-chocolate">No open custom requests right now</h3>
-          <p className="text-xs text-bakery-500">Check back soon for new custom bakery requests.</p>
+          <h3 className="text-base font-serif font-bold text-chocolate">No requests right now</h3>
+          <p className="text-xs text-bakery-500">New requests from buyers will show here.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {requests.map((req) => (
             <motion.div
               key={req._id}
               variants={fadeUp}
               initial="hidden"
               animate="visible"
-              className="bg-white rounded-2xl border border-bakery-200 p-5 shadow-warm flex flex-col justify-between gap-4"
+              className="card-bakery p-5 sm:p-6 flex flex-col justify-between gap-4"
             >
               <div className="space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="font-serif font-bold text-lg text-chocolate">{req.title}</h3>
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-chocolate shrink-0">
-                    {req.budget ? `Budget: Rs. ${req.budget.toLocaleString()}` : 'Open budget'}
+                  <span className="text-sm font-semibold text-chocolate shrink-0">
+                    {req.budget ? `Budget: Rs. ${req.budget.toLocaleString()}` : 'No budget set'}
                   </span>
                 </div>
 
-                <p className="text-xs text-bakery-700">{req.description}</p>
+                <p className="text-sm text-bakery-700">{req.description}</p>
 
-                <div className="flex flex-wrap gap-2 text-[11px] text-bakery-600">
-                  <span className="px-2 py-0.5 rounded bg-bakery-50 border border-bakery-200">
+                <div className="flex flex-wrap gap-2 text-xs text-chocolate">
+                  <span className="px-2 py-0.5 rounded-md border border-bakery-200">
                     Occasion: {req.occasion}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-bakery-50 border border-bakery-200">
+                  <span className="px-2 py-0.5 rounded-md border border-bakery-200">
                     Size: {req.size}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-bakery-50 border border-bakery-200">
+                  <span className="px-2 py-0.5 rounded-md border border-bakery-200">
                     Flavor: {req.flavor}
                   </span>
                 </div>
 
-                <div className="text-[11px] text-bakery-500 space-y-0.5">
+                <div className="text-xs text-bakery-600 space-y-1">
                   <div className="flex items-center gap-1">
                     <Calendar className="w-3 h-3" />
-                    <span>Required: {new Date(req.requiredDate).toLocaleDateString('en-PK', { dateStyle: 'medium' })}</span>
+                    <span>Needed by {shortDate(req.requiredDate)}</span>
                   </div>
                   <div className="flex items-center gap-1">
                     <Clock className="w-3 h-3" />
-                    <span>Deadline: {new Date(req.biddingDeadline).toLocaleString('en-PK', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                    <span>Bids close {dateAndTime(req.biddingDeadline)}</span>
                   </div>
                 </div>
 
@@ -202,12 +202,12 @@ const SellerCustomRequests = () => {
                 )}
               </div>
 
-              <div className="pt-3 border-t border-bakery-100">
+              <div className="pt-4 border-t border-bakery-200">
                 {req.myActiveBid ? (
                   <div className="flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
                     <div className="text-xs">
                       <span className="font-bold text-emerald-900 block">
-                        Your Active Bid: Rs. {req.myActiveBid.price?.toLocaleString()}
+                        Your bid: Rs. {req.myActiveBid.price?.toLocaleString()}
                       </span>
                       <span className="text-[11px] text-emerald-700">
                         Delivery: {req.myActiveBid.deliveryTime}
@@ -229,7 +229,7 @@ const SellerCustomRequests = () => {
                       setBidModalReq(req);
                       setPrice(String(req.budget || ''));
                     }}
-                    className="btn-primary w-full py-2.5 text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                    className="btn-primary w-full"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>Place Bid ({req.bidCount || 0} bids)</span>
@@ -248,7 +248,7 @@ const SellerCustomRequests = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
             onClick={() => setBidModalReq(null)}
           >
             <motion.form
@@ -265,7 +265,7 @@ const SellerCustomRequests = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-bakery-700 mb-1">
-                  Your Bid Price (PKR) <span className="text-red-500">*</span>
+                  Your price (Rs.) <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="number"
@@ -279,13 +279,13 @@ const SellerCustomRequests = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-bakery-700 mb-1">
-                  Estimated Delivery Time <span className="text-red-500">*</span>
+                  Delivery time <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
                   value={deliveryTime}
                   onChange={(e) => setDeliveryTime(e.target.value)}
-                  placeholder="e.g. 2 days / By Friday 4 PM"
+                  placeholder="e.g. 2 days, or Friday 4 pm"
                   className="input-bakery text-xs"
                   required
                 />
@@ -293,13 +293,13 @@ const SellerCustomRequests = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-bakery-700 mb-1">
-                  Baker Note <span className="text-red-500">*</span>
+                  Note for the buyer <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   rows={3}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="Describe ingredients, customization details, or packaging..."
+                  placeholder="What you will make and how"
                   className="input-bakery text-xs"
                   required
                 />
@@ -307,11 +307,11 @@ const SellerCustomRequests = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-bakery-700 mb-1">
-                  Optional Sample Pictures
+                  Pictures of your work (optional)
                 </label>
                 <label className="flex items-center gap-2 px-3 py-2 rounded-xl border border-dashed border-bakery-300 bg-bakery-50/50 text-xs text-bakery-600 cursor-pointer">
                   <Upload className="w-4 h-4 text-caramel" />
-                  <span>{images.length > 0 ? `${images.length} file(s) selected` : 'Upload sample photos'}</span>
+                  <span>{images.length > 0 ? `${images.length} file(s) selected` : 'Add pictures'}</span>
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"

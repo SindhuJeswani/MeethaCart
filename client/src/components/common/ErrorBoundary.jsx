@@ -39,7 +39,7 @@ class ErrorBoundary extends Component {
                 Something went wrong
               </h2>
               <p className="text-xs text-bakery-600 leading-relaxed">
-                An unexpected display error occurred. You can reload the page or return to the marketplace.
+                This page could not be shown. Reload it or go back to the home page.
               </p>
             </div>
 

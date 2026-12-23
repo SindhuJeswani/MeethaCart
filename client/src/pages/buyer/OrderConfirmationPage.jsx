@@ -3,16 +3,14 @@ import { useLocation, Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
-  CheckCircle2,
   Truck,
   Store,
-  ArrowRight,
   ShoppingBag,
-  ExternalLink,
   MapPin,
   Phone
 } from 'lucide-react';
-import { buttonTap, TIMING, EASING } from '../../animations/motion';
+import { TIMING, EASING } from '../../animations/motion';
+import { paymentMethodLabel } from '../../config/orderConstants';
 
 const OrderConfirmationPage = () => {
   const location = useLocation();
@@ -44,10 +42,10 @@ const OrderConfirmationPage = () => {
           Order Placed
         </h2>
         <p className="text-xs text-bakery-600">
-          Your orders have been dispatched to local artisan bakers.
+          Your order has been sent to the baker.
         </p>
         <Link to="/items" className="btn-primary inline-flex items-center gap-2 text-xs py-2.5 px-6 shadow-xs">
-          <span>Explore More Bakes</span>
+          <span>Browse Items</span>
         </Link>
       </div>
     );
@@ -56,7 +54,7 @@ const OrderConfirmationPage = () => {
   const grandTotal = orders.reduce((sum, o) => sum + (o.totalAmount || 0), 0);
 
   return (
-    <div className="page-container py-10 max-w-3xl mx-auto space-y-8">
+    <div className="page-container py-8 space-y-6">
       {/* Top Hero Confirmation Card */}
       <motion.div
         initial={{ opacity: 0, scale: 0.96, y: 15 }}
@@ -78,15 +76,15 @@ const OrderConfirmationPage = () => {
 
         <div className="space-y-1.5">
           <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200 inline-block">
-            Order Placed Successfully
+            Order placed
           </span>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-chocolate">
-            Thank you! Your order is baking.
+          <h1 className="page-title">
+            Thank you for your order
           </h1>
-          <p className="text-xs sm:text-sm text-bakery-600 max-w-md mx-auto leading-relaxed">
+          <p className="text-sm text-bakery-600 mt-1">
             {orders.length === 1
-              ? 'The artisan home baker has received your order and will begin fresh preparation.'
-              : `Your items have been separated into ${orders.length} orders for individual artisan bakeries.`}
+              ? 'The baker will check it and reply soon.'
+              : `Your items were split into ${orders.length} orders, one for each baker.`}
           </p>
         </div>
       </motion.div>
@@ -94,7 +92,7 @@ const OrderConfirmationPage = () => {
       {/* Created Orders Breakdown */}
       <div className="space-y-4">
         <h2 className="font-serif font-bold text-chocolate text-lg">
-          {orders.length === 1 ? 'Order Details & Live Tracking' : `Orders Placed (${orders.length})`}
+          {orders.length === 1 ? 'Your order' : `Orders Placed (${orders.length})`}
         </h2>
 
         <div className="space-y-4">
@@ -112,21 +110,21 @@ const OrderConfirmationPage = () => {
                     <span className="text-sm font-serif font-bold text-chocolate">
                       Order #{order.orderNumber || order._id}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 uppercase">
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
                       {order.status || 'Placed'}
                     </span>
                   </div>
                   <p className="text-xs text-bakery-600 flex items-center gap-1.5">
                     <Store className="w-3.5 h-3.5 text-caramel" />
                     <strong className="text-chocolate">
-                      {order.seller?.bakeryName || order.seller?.name || 'Artisan Baker'}
+                      {order.seller?.bakeryName || order.seller?.name || 'Home Baker'}
                     </strong>
                     {order.seller?.phone && <span>· {order.seller.phone}</span>}
                   </p>
                 </div>
 
                 <div className="text-left sm:text-right">
-                  <span className="text-xs text-bakery-500 block">Total Amount</span>
+                  <span className="text-xs text-bakery-500 block">Total</span>
                   <strong className="font-serif font-bold text-caramel text-base">
                     Rs. {order.totalAmount?.toLocaleString()}
                   </strong>
@@ -135,8 +133,8 @@ const OrderConfirmationPage = () => {
 
               {/* Items List in this order */}
               <div className="space-y-2">
-                <span className="text-[11px] font-bold text-bakery-500 uppercase tracking-wider block">
-                  Items in this order:
+                <span className="text-[11px] font-bold text-bakery-500 block">
+                  Items
                 </span>
                 <div className="space-y-1.5">
                   {order.items?.map((it, i) => (
@@ -150,7 +148,7 @@ const OrderConfirmationPage = () => {
                         {it.selectedSize && <span className="text-bakery-500 text-[11px]"> · {it.selectedSize}</span>}
                         {it.selectedFlavor && <span className="text-bakery-500 text-[11px]"> · {it.selectedFlavor}</span>}
                         {it.customizationNote && (
-                          <span className="block text-[10px] text-bakery-600 italic">
+                          <span className="block text-[11px] text-bakery-600 italic">
                             "{it.customizationNote}"
                           </span>
                         )}
@@ -182,7 +180,7 @@ const OrderConfirmationPage = () => {
               {/* Link to order's tracking page */}
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="text-xs text-bakery-500">
-                  Payment: <strong className="text-chocolate">Cash on Delivery (Pending)</strong>
+                  Payment: <strong className="text-chocolate">{paymentMethodLabel(order.paymentMethod)} ({order.paymentStatus})</strong>
                 </div>
 
                 <Link
@@ -205,7 +203,7 @@ const OrderConfirmationPage = () => {
           className="btn-secondary text-xs py-2.5 px-6 inline-flex items-center gap-2"
         >
           <ShoppingBag className="w-4 h-4 text-caramel" />
-          <span>Browse More Bakery Treats</span>
+          <span>Browse Items</span>
         </Link>
       </div>
     </div>

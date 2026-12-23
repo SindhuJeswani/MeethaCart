@@ -183,7 +183,7 @@ export const getPublicSellerProfile = async (req, res) => {
         id: seller._id,
         name: seller.name,
         bakeryName: seller.bakeryName || `${seller.name}'s Bakery`,
-        bio: seller.bio || 'Passionate homemade baker crafting delicious treats.',
+        bio: seller.bio || 'Home baker on MeethaCart',
         avatar: seller.avatar || '',
         address: seller.address || '',
         bakeryCategories: seller.bakeryCategories,

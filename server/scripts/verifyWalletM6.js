@@ -120,10 +120,10 @@ async function run() {
 
     const goodTopUp = await reqJson('/wallet/topup', 'POST', buyerToken, {
       amount: 2000,
-      method: 'EasyPaisa (Demo)'
+      method: 'EasyPaisa'
     });
     assert(
-      'Valid demo top-up updates balance & records transaction',
+      'Valid top-up updates balance & records transaction',
       goodTopUp.status === 200 &&
         goodTopUp.data.wallet.balance === 2000 &&
         goodTopUp.data.wallet.transactions.length === 1 &&
@@ -149,7 +149,7 @@ async function run() {
     assert('Item stock untouched after failed wallet checkout', itemAfterFail.stock === 5);
 
     // 4. Top-up 2000 more (total 4000) -> Order 2 items (3000) -> Success!
-    await reqJson('/wallet/topup', 'POST', buyerToken, { amount: 2000, method: 'Demo Card' });
+    await reqJson('/wallet/topup', 'POST', buyerToken, { amount: 2000, method: 'Card' });
 
     const okOrder = await reqJson('/orders', 'POST', buyerToken, {
       deliveryAddress: 'Clifton Block 2, Karachi',

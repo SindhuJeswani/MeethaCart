@@ -76,7 +76,7 @@ export const CartProvider = ({ children }) => {
         setCartCount(res.data.cartCount || 0);
         setTotalPrice(res.data.totalPrice || 0);
         triggerBadgeBump();
-        return { success: true, message: res.data.message || 'Item added to cart' };
+        return { success: true, message: res.data.message || 'Added to cart' };
       }
       return { success: false, message: res.data?.message || 'Server error. Item was not added.' };
     } catch (err) {

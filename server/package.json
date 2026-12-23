@@ -8,7 +8,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "seed": "node scripts/seed.js",
-    "test": "node scripts/verifyFyp1Accounts.js && node scripts/verifyFyp1Orders.js && node scripts/verifyWalletM6.js && node scripts/verifyFyp1M7M8.js"
+    "test": "node scripts/verifyWebsite.js && node scripts/verifyFyp1Accounts.js && node scripts/verifyFyp1Orders.js && node scripts/verifyWalletM6.js && node scripts/verifyFyp1M7M8.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -92,7 +92,7 @@ One per buyer (`buyer`, unique). `items`: `item`, `itemTitle`, `quantity`, `sele
 | `statusHistory` | List | `status`, `timestamp`, `note` |
 | `rejectionReason` | String | |
 
-## Demo wallet (`wallets`)
+## Wallet (`wallets`)
 
 One per user (`user`, unique). `balance` cannot go below 0. `transactions`: `transactionId`, `type` (`credit`, `debit`, `refund`), `amount`, `description`, `method`, `orderId`, `orderNumber`, `status`, `createdAt`. Demonstration only; no real money.
 

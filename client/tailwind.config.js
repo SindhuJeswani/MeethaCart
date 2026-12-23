@@ -9,7 +9,7 @@ export default {
       colors: {
         bakery: {
           50: '#FFF6E9',   // Warm cream background (user spec)
-          100: '#FFFBF3',  // Soft vanilla card surface (user spec)
+          100: '#F1EBDF',  // Soft cream for dividers and hover
           200: '#EFE5D5',  // Gentle almond border
           300: '#E0CDAF',  // Cookie dough
           400: '#CCA978',  // Toasted golden crust
@@ -45,10 +45,18 @@ export default {
         serif: ['"Playfair Display"', 'Georgia', 'serif'],
         sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
       },
+      // One corner size per level: small parts 6px, buttons and inputs 8px, boxes 12px, pop-ups 16px
+      borderRadius: {
+        md: '6px',
+        lg: '8px',
+        xl: '8px',
+        '2xl': '12px',
+        '3xl': '16px',
+      },
       boxShadow: {
-        'warm': '0 4px 20px -2px rgba(74, 44, 26, 0.10), 0 2px 6px -1px rgba(74, 44, 26, 0.06)',
-        'warm-lg': '0 12px 40px -4px rgba(74, 44, 26, 0.14), 0 4px 12px -2px rgba(74, 44, 26, 0.08)',
-        'warm-xl': '0 20px 60px -6px rgba(74, 44, 26, 0.18), 0 6px 20px -4px rgba(74, 44, 26, 0.10)',
+        'warm': '0 1px 3px rgba(28, 43, 94, 0.07)',
+        'warm-lg': '0 12px 32px -8px rgba(28, 43, 94, 0.22)',
+        'warm-xl': '0 16px 40px -8px rgba(28, 43, 94, 0.26)',
       },
       animation: {
         'float': 'float 3s ease-in-out infinite',

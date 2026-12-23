@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import api from '../../services/api';
+import { dateAndTime } from '../../utils/dates';
 import { useToast } from '../../context/ToastContext';
 import {
   Bell,
@@ -90,7 +91,7 @@ const NotificationsPage = () => {
         setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
         setUnreadCount(0);
         window.dispatchEvent(new Event('notifications:updated'));
-        toast.success('All notifications marked as read.');
+        toast.success('All marked as read.');
       }
     } catch {
       toast.error('Unable to mark notifications as read.');
@@ -115,29 +116,20 @@ const NotificationsPage = () => {
     }
   };
 
-  const formatTime = (dateStr) => {
-    if (!dateStr) return '';
-    return new Date(dateStr).toLocaleString('en-PK', {
-      dateStyle: 'medium',
-      timeStyle: 'short'
-    });
-  };
-
   return (
-    <div className="page-container py-8 max-w-3xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-bakery-200 pb-4">
+    <div className="page-container py-8 space-y-6">
+      <div className="page-head">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-chocolate flex items-center gap-2.5">
-            <Bell className="w-7 h-7 text-caramel" />
-            <span>Notifications & Alerts</span>
+          <h1 className="page-title flex flex-wrap items-center gap-3">
+            <span>Notifications</span>
             {unreadCount > 0 && (
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-rose-500 text-white font-sans font-bold">
                 {unreadCount} unread
               </span>
             )}
           </h1>
-          <p className="text-xs text-bakery-600 mt-0.5">
-            Updates on orders, followed bakers, custom request bids, and account status.
+          <p className="text-sm text-bakery-600 mt-1">
+            Updates about your orders, bids and account
           </p>
         </div>
 
@@ -146,7 +138,7 @@ const NotificationsPage = () => {
             type="button"
             onClick={fetchNotifications}
             disabled={isLoading}
-            className="btn-secondary text-xs py-1.5 px-3 inline-flex items-center gap-1.5"
+            className="btn-secondary text-xs py-2 px-3.5 inline-flex items-center gap-1.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -154,14 +146,13 @@ const NotificationsPage = () => {
 
           {unreadCount > 0 && (
             <motion.button
-              whileHover={{ scale: 1.03 }}
               whileTap={buttonTap}
               type="button"
               onClick={markAllRead}
-              className="btn-primary text-xs py-1.5 px-3 inline-flex items-center gap-1.5 shadow-xs"
+              className="btn-primary text-xs py-2 px-3.5 inline-flex items-center gap-1.5 shadow-xs"
             >
               <CheckCheck className="w-3.5 h-3.5" />
-              <span>Mark all read</span>
+              <span>Mark All Read</span>
             </motion.button>
           )}
         </div>
@@ -185,7 +176,7 @@ const NotificationsPage = () => {
             You have no notifications
           </h3>
           <p className="text-xs text-bakery-500">
-            When orders, bids, or followed bakers have updates, they will appear here.
+            Updates will show here.
           </p>
         </div>
       ) : (
@@ -203,16 +194,16 @@ const NotificationsPage = () => {
                 variants={staggerItem}
                 type="button"
                 onClick={() => handleOpenNotification(notif)}
-                className={`w-full text-left p-4 rounded-2xl border transition-all flex items-start gap-3.5 cursor-pointer ${
+                className={`w-full text-left p-4 rounded-2xl border border-bakery-200 transition-colors flex items-start gap-3 cursor-pointer ${
                   !notif.isRead
-                    ? 'bg-amber-50/70 border-caramel/40 shadow-xs hover:bg-amber-50'
-                    : 'bg-white border-bakery-200 hover:border-bakery-300'
+                    ? 'bg-white hover:bg-[#FAFAFC]'
+                    : 'bg-white/60 hover:bg-white'
                 }`}
               >
                 <div
                   className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                     !notif.isRead
-                      ? 'bg-caramel text-white'
+                      ? 'bg-[#EEF0F6] text-chocolate'
                       : 'bg-bakery-100 text-bakery-600'
                   }`}
                 >
@@ -233,7 +224,7 @@ const NotificationsPage = () => {
                   </p>
                   <p className="text-[11px] text-bakery-400 flex items-center gap-1 pt-0.5">
                     <Clock className="w-3 h-3" />
-                    <span>{formatTime(notif.createdAt)}</span>
+                    <span>{dateAndTime(notif.createdAt)}</span>
                   </p>
                 </div>
               </motion.button>

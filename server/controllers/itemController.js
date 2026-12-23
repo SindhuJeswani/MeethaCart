@@ -405,7 +405,7 @@ export const createItem = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Bakery item published successfully.',
+      message: 'Item sent for approval. Buyers will see it once an admin approves it.',
       item: populatedItem
     });
   } catch (error) {

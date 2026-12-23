@@ -81,8 +81,8 @@ const Logo = ({
     : 'text-2xl sm:text-3xl';
 
   const subtitleClass = numSize <= 30
-    ? 'text-[9px] tracking-wider'
-    : 'text-[10px] tracking-widest';
+    ? 'text-[11px]'
+    : 'text-[11px]';
 
   const logoContent = (
     <div
@@ -118,7 +118,7 @@ const Logo = ({
             fill="none"
             stroke={accentStroke}
             strokeWidth={strokeWidth}
-            className="transition-all duration-250 ease-out group-hover:opacity-90 group-hover:stroke-[14px]"
+            className="transition-colors duration-250 ease-out group-hover:opacity-90 group-hover:stroke-[14px]"
             style={{
               transition: 'stroke 250ms cubic-bezier(0.16, 1, 0.3, 1), opacity 250ms ease-out, stroke-width 250ms ease-out'
             }}
@@ -140,7 +140,7 @@ const Logo = ({
           )}
 
           {showSubtitle && (
-            <span className={`block ${subtitleClass} uppercase font-semibold mt-1 ${subtextColor}`}>
+            <span className={`block ${subtitleClass} font-semibold mt-1 ${subtextColor}`}>
               Homemade Bakery · Pakistan
             </span>
           )}

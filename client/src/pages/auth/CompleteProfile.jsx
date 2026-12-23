@@ -175,7 +175,7 @@ const StoreInformationForm = ({ initialName, onSave, isSaving, error }) => {
 
       <div>
         <span className={labelClass}>
-          Store logo <span className="text-[10px] text-bakery-500 font-normal lowercase">(optional)</span>
+          Store logo <span className="text-[11px] text-bakery-500 font-normal lowercase">(optional)</span>
         </span>
         <label className="flex items-center gap-3 p-3 rounded-xl border border-dashed border-bakery-300 hover:bg-bakery-50 cursor-pointer focus-within:ring-2 focus-within:ring-caramel">
           {preview ? (

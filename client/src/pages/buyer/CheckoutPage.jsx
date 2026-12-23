@@ -1,27 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import api from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import AnimatedCounter from '../../components/common/AnimatedCounter';
 import {
-  ShoppingBag,
   MapPin,
   Phone,
   FileText,
-  DollarSign,
-  Truck,
-  ShieldCheck,
+  Banknote,
   AlertCircle,
   ArrowLeft,
-  CheckCircle2,
-  Sparkles,
   Store,
   Wallet
 } from 'lucide-react';
-import { buttonTap, TIMING, EASING } from '../../animations/motion';
+import { buttonTap } from '../../animations/motion';
 
 const CheckoutPage = () => {
   const { items, cartCount, totalPrice, loading, refreshCart } = useCart();
@@ -78,7 +73,7 @@ const CheckoutPage = () => {
 
   // Group items by seller for order breakdown
   const itemsBySeller = items.reduce((acc, entry) => {
-    const seller = entry.item?.seller || { name: 'Home Baker', bakeryName: 'Artisan Bakery' };
+    const seller = entry.item?.seller || { name: 'Home Baker', bakeryName: 'Home Bakery' };
     const sellerId = seller._id ? seller._id.toString() : 'unknown';
     if (!acc[sellerId]) {
       acc[sellerId] = {
@@ -121,12 +116,12 @@ const CheckoutPage = () => {
     );
     if (unavailableItem) {
       const itemName = unavailableItem.item?.title || unavailableItem.itemTitle || 'An item in your cart';
-      setErrorMessage(`${itemName} is no longer available. Please remove it from your cart to proceed.`);
+      setErrorMessage(`${itemName} is no longer available. Please remove it from your cart.`);
       return;
     }
 
     if (paymentMethod === 'Wallet' && walletBalance !== null && walletBalance < totalPrice) {
-      setErrorMessage('Insufficient wallet balance. Please add demo funds or choose Cash on Delivery.');
+      setErrorMessage('Insufficient wallet balance. Please add money or choose Cash on Delivery.');
       return;
     }
 
@@ -142,7 +137,7 @@ const CheckoutPage = () => {
       if (res.data?.success && res.data.orders) {
         orderPlaced.current = true;
         await refreshCart();
-        toast.success('Order placed successfully!');
+        toast.success('Order placed');
         navigate('/orders/confirmation', {
           replace: true,
           state: { orders: res.data.orders }
@@ -159,7 +154,7 @@ const CheckoutPage = () => {
   };
 
   return (
-    <div className="page-container py-8 max-w-5xl mx-auto space-y-6">
+    <div className="page-container py-8 space-y-6">
       {/* Breadcrumb / Back button */}
       <div>
         <Link
@@ -167,18 +162,17 @@ const CheckoutPage = () => {
           className="text-xs font-semibold text-bakery-600 hover:text-chocolate inline-flex items-center gap-1.5 transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Shopping Cart</span>
+          <span>Back to Cart</span>
         </Link>
       </div>
 
       {/* Page Title */}
-      <div className="border-b border-bakery-200 pb-4">
-        <h1 className="text-2xl sm:text-3xl font-serif font-bold text-chocolate flex items-center gap-2.5">
-          <Truck className="w-7 h-7 text-caramel" />
-          <span>Checkout & Delivery Details</span>
+      <div>
+        <h1 className="page-title flex flex-wrap items-center gap-3">
+          <span>Checkout</span>
         </h1>
-        <p className="text-xs text-bakery-600 mt-0.5">
-          Provide your delivery address and choose Cash on Delivery (COD) or your Demo Wallet.
+        <p className="text-sm text-bakery-600 mt-1">
+          Tell us where to deliver and how you want to pay
         </p>
       </div>
 
@@ -195,34 +189,34 @@ const CheckoutPage = () => {
       )}
 
       <form onSubmit={handlePlaceOrder}>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Column: Delivery Details & Payment */}
-          <div className="lg:col-span-7 space-y-5">
+          <div className="lg:col-span-8 space-y-6">
             {/* Delivery Details Card */}
-            <div className="bg-white rounded-2xl border border-bakery-200 p-6 shadow-warm space-y-4">
+            <div className="card-bakery p-5 sm:p-6 space-y-4">
               <h2 className="font-serif font-bold text-chocolate text-base flex items-center gap-2 border-b border-bakery-100 pb-3">
-                <MapPin className="w-5 h-5 text-caramel" />
-                <span>Delivery Address & Contact</span>
+                <MapPin className="w-5 h-5 text-chocolate" />
+                <span>Delivery</span>
               </h2>
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-bakery-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-bakery-700 mb-1.5">
                     Delivery Address <span className="text-red-500">*</span>
                   </label>
                   <textarea
                     rows={3}
                     value={deliveryAddress}
                     onChange={(e) => setDeliveryAddress(e.target.value)}
-                    placeholder="House / Apartment number, street, sector, landmarks, city"
-                    className="input-bakery text-xs"
+                    placeholder="House, street, area and city"
+                    className="input-bakery"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-bakery-700 mb-1.5">
-                    Contact Phone Number <span className="text-red-500">*</span>
+                  <label className="block text-xs font-semibold text-bakery-700 mb-1.5">
+                    Phone Number <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
                     <Phone className="w-4 h-4 text-bakery-400 absolute left-3.5 top-3" />
@@ -231,15 +225,15 @@ const CheckoutPage = () => {
                       value={contactNumber}
                       onChange={(e) => setContactNumber(e.target.value)}
                       placeholder="0300 1234567"
-                      className="input-bakery pl-10 text-xs"
+                      className="input-bakery !pl-10"
                       required
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-bakery-700 mb-1.5">
-                    Note for the Baker / Delivery Rider <span className="text-xs text-bakery-400 font-normal lowercase">(optional)</span>
+                  <label className="block text-xs font-semibold text-bakery-700 mb-1.5">
+                    Note for the baker <span className="text-xs text-bakery-400 font-normal lowercase">(optional)</span>
                   </label>
                   <div className="relative">
                     <FileText className="w-4 h-4 text-bakery-400 absolute left-3.5 top-3" />
@@ -247,8 +241,8 @@ const CheckoutPage = () => {
                       type="text"
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
-                      placeholder="e.g. Ring the doorbell twice, please call on arrival..."
-                      className="input-bakery pl-10 text-xs"
+                      placeholder="e.g. Please call when you arrive"
+                      className="input-bakery !pl-10"
                     />
                   </div>
                 </div>
@@ -256,10 +250,10 @@ const CheckoutPage = () => {
             </div>
 
             {/* Payment Method Card: COD or Demo Wallet */}
-            <div className="bg-white rounded-2xl border border-bakery-200 p-6 shadow-warm space-y-4">
+            <div className="card-bakery p-5 sm:p-6 space-y-4">
               <h2 className="font-serif font-bold text-chocolate text-base flex items-center gap-2 border-b border-bakery-100 pb-3">
-                <DollarSign className="w-5 h-5 text-caramel" />
-                <span>Payment Method</span>
+                <Banknote className="w-5 h-5 text-chocolate" />
+                <span>Payment</span>
               </h2>
 
               <div className="space-y-3">
@@ -267,28 +261,25 @@ const CheckoutPage = () => {
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('COD')}
-                  className={`w-full text-left p-4 rounded-xl border-2 transition-all flex items-start justify-between gap-3 cursor-pointer ${
+                  className={`w-full text-left p-4 rounded-xl border transition-colors flex items-start justify-between gap-3 cursor-pointer ${
                     paymentMethod === 'COD'
-                      ? 'border-caramel bg-amber-50/70 shadow-xs'
+                      ? 'border-[#1C2B5E] bg-[#EEF0F6]'
                       : 'border-bakery-200 bg-white hover:bg-bakery-50/60'
                   }`}
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-base">💵</span>
+                      <Banknote className="w-4 h-4 text-chocolate shrink-0" />
                       <h3 className="font-bold text-chocolate text-sm">Cash on Delivery (COD)</h3>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 uppercase">
-                        Default
-                      </span>
                     </div>
                     <p className="text-xs text-bakery-700 leading-relaxed">
-                      Pay in cash directly to the delivery courier when your fresh treats arrive at your doorstep.
+                      Pay in cash when your order arrives
                     </p>
                   </div>
                   <div
                     className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${
                       paymentMethod === 'COD'
-                        ? 'border-caramel bg-caramel'
+                        ? 'border-[#1C2B5E] bg-caramel'
                         : 'border-bakery-300 bg-white'
                     }`}
                   >
@@ -300,26 +291,23 @@ const CheckoutPage = () => {
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('Wallet')}
-                  className={`w-full text-left p-4 rounded-xl border-2 transition-all flex items-start justify-between gap-3 cursor-pointer ${
+                  className={`w-full text-left p-4 rounded-xl border transition-colors flex items-start justify-between gap-3 cursor-pointer ${
                     paymentMethod === 'Wallet'
-                      ? 'border-caramel bg-amber-50/70 shadow-xs'
+                      ? 'border-[#1C2B5E] bg-[#EEF0F6]'
                       : 'border-bakery-200 bg-white hover:bg-bakery-50/60'
                   }`}
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <Wallet className="w-4 h-4 text-caramel" />
-                      <h3 className="font-bold text-chocolate text-sm">MeethaCart Demo Wallet</h3>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 uppercase">
-                        Demo Only
-                      </span>
+                      <Wallet className="w-4 h-4 text-chocolate shrink-0" />
+                      <h3 className="font-bold text-chocolate text-sm">Wallet</h3>
                     </div>
                     <p className="text-xs text-bakery-700 leading-relaxed">
-                      Pay instantly using your internal demo wallet balance. Rejected orders are refunded automatically.
+                      If the baker rejects your order, the money goes back to your wallet
                     </p>
                     <div className="pt-1 flex items-center gap-3 text-xs">
                       <span className="font-semibold text-chocolate">
-                        Available: Rs. {walletBalance === null ? '...' : walletBalance.toLocaleString()}
+                        Balance: Rs. {walletBalance === null ? '...' : walletBalance.toLocaleString()}
                       </span>
                       {walletBalance !== null && walletBalance < totalPrice && (
                         <Link
@@ -327,7 +315,7 @@ const CheckoutPage = () => {
                           onClick={(e) => e.stopPropagation()}
                           className="text-caramel hover:underline font-bold"
                         >
-                          Insufficient balance — Add Demo Funds
+                          Add money
                         </Link>
                       )}
                     </div>
@@ -335,7 +323,7 @@ const CheckoutPage = () => {
                   <div
                     className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${
                       paymentMethod === 'Wallet'
-                        ? 'border-caramel bg-caramel'
+                        ? 'border-[#1C2B5E] bg-caramel'
                         : 'border-bakery-300 bg-white'
                     }`}
                   >
@@ -343,17 +331,12 @@ const CheckoutPage = () => {
                   </div>
                 </button>
               </div>
-
-              <div className="p-3 bg-amber-50 rounded-lg border border-amber-200/80 flex items-center gap-2.5 text-xs text-amber-900">
-                <ShieldCheck className="w-4 h-4 text-caramel shrink-0" />
-                <span>Protected by MeethaCart Freshness Guarantee and Baker Hygiene Standards.</span>
-              </div>
             </div>
           </div>
 
           {/* Right Column: Order Summary & Place Order */}
-          <div className="lg:col-span-5 space-y-4">
-            <div className="bg-white rounded-2xl border border-bakery-200 p-6 shadow-warm space-y-5 sticky top-20">
+          <div className="lg:col-span-4">
+            <div className="card-bakery p-5 sm:p-6 space-y-4 sticky top-24">
               <h2 className="font-serif font-bold text-chocolate text-base border-b border-bakery-100 pb-3 flex items-center justify-between">
                 <span>Order Summary</span>
                 <span className="text-xs font-normal text-bakery-500">
@@ -366,10 +349,10 @@ const CheckoutPage = () => {
                 <div className="p-3 rounded-xl bg-amber-50/90 border border-amber-200 text-xs text-amber-900 space-y-1">
                   <div className="font-bold flex items-center gap-1.5">
                     <Store className="w-3.5 h-3.5 text-caramel" />
-                    <span>Multiple Bakeries in Cart ({sellerGroups.length})</span>
+                    <span>More than one bakery ({sellerGroups.length})</span>
                   </div>
                   <p className="text-[11px] text-amber-800 leading-snug">
-                    Your cart contains items from {sellerGroups.length} independent bakers. A separate order will be dispatched from each kitchen.
+                    Your items are from {sellerGroups.length} bakers, so you will get a separate order from each one.
                   </p>
                 </div>
               )}
@@ -380,7 +363,7 @@ const CheckoutPage = () => {
                   <div key={gIdx} className={gIdx > 0 ? 'pt-3 space-y-2' : 'space-y-2'}>
                     <div className="flex items-center gap-1.5 text-xs font-bold text-chocolate">
                       <Store className="w-3.5 h-3.5 text-caramel" />
-                      <span>{group.seller?.bakeryName || group.seller?.name || 'Artisan Baker'}</span>
+                      <span>{group.seller?.bakeryName || group.seller?.name || 'Home Baker'}</span>
                     </div>
 
                     <div className="space-y-2">
@@ -391,7 +374,7 @@ const CheckoutPage = () => {
                         >
                           <div className="min-w-0 flex-1">
                             <p className="font-semibold text-chocolate truncate">
-                              {entry.item?.title || 'Bakery Item'}
+                              {entry.item?.title || 'Item'}
                             </p>
                             <p className="text-[11px] text-bakery-500">
                               Qty: {entry.quantity}
@@ -410,17 +393,13 @@ const CheckoutPage = () => {
               </div>
 
               {/* Total Calculation */}
-              <div className="border-t border-bakery-200 pt-3 space-y-2 text-xs">
+              <div className="border-t border-bakery-200 pt-3 space-y-3 text-sm">
                 <div className="flex justify-between text-bakery-600">
-                  <span>Items Subtotal</span>
+                  <span>Items</span>
                   <span className="font-semibold text-chocolate">Rs. {totalPrice.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between text-bakery-600">
-                  <span>Delivery Charges</span>
-                  <span className="font-semibold text-emerald-700">Cash on Delivery (Standard)</span>
-                </div>
                 <div className="border-t border-bakery-200 pt-2 flex justify-between text-base font-bold text-chocolate">
-                  <span>Total Amount</span>
+                  <span>Total</span>
                   <span className="text-caramel font-serif text-xl">
                     Rs. <AnimatedCounter value={totalPrice} />
                   </span>
@@ -429,20 +408,18 @@ const CheckoutPage = () => {
 
               {/* Place Order Button */}
               <motion.button
-                whileHover={{ scale: 1.02 }}
                 whileTap={buttonTap}
                 type="submit"
                 disabled={isSubmitting}
-                className="btn-primary w-full py-3.5 px-6 text-xs font-bold flex items-center justify-center gap-2 shadow-warm text-white uppercase tracking-wider"
+                className="btn-primary w-full"
               >
                 {isSubmitting ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>Placing Your Order...</span>
+                    <span>Placing order...</span>
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-4 h-4" />
                     <span>Place Order (Rs. {totalPrice.toLocaleString()})</span>
                   </>
                 )}

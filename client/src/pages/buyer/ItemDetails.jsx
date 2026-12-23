@@ -9,12 +9,11 @@ import {
   Clock,
   Store,
   ArrowLeft,
-  RefreshCw,
   CheckCircle2,
   ChevronRight,
   ShoppingCart
 } from 'lucide-react';
-import { staggerContainer, staggerItem, cardHover, buttonTap, TIMING, EASING } from '../../animations/motion';
+import { staggerContainer, staggerItem, buttonTap, TIMING, EASING } from '../../animations/motion';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
@@ -104,12 +103,12 @@ const ItemDetails = () => {
     }
 
     if (item.sizes?.length && !selectedSize) {
-      toast.error('Please select a valid size');
+      toast.error('Please choose a size');
       return;
     }
 
     if (item.flavors?.length && !selectedFlavor) {
-      toast.error('Please select a valid flavor');
+      toast.error('Please choose a flavor');
       return;
     }
 
@@ -121,7 +120,7 @@ const ItemDetails = () => {
         selectedFlavor: selectedFlavor || null,
         customizationNote: item.allowsCustomization ? customizationNote : ''
       });
-      toast.success(result.message || 'Item added to cart!');
+      toast.success(result.message || 'Added to cart');
     } catch (err) {
       toast.error(err.message || 'Server error. Item was not added.');
     } finally {
@@ -152,10 +151,10 @@ const ItemDetails = () => {
           <Store className="w-6 h-6" />
         </div>
         <h2 className="text-xl font-serif font-bold text-chocolate">
-          {error || 'Bakery Item Not Found'}
+          {error || 'Item not found'}
         </h2>
         <p className="text-xs text-bakery-600 max-w-sm mx-auto">
-          The treat you are looking for may have been removed, sold out, or is temporarily unlisted by the home baker.
+          The baker may have removed this item.
         </p>
         <div className="pt-2">
           <Link
@@ -163,7 +162,7 @@ const ItemDetails = () => {
             className="btn-primary text-xs py-2 px-4 inline-flex items-center gap-1.5 shadow-xs"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Browse</span>
+            <span>Browse Items</span>
           </Link>
         </div>
       </div>
@@ -188,7 +187,7 @@ const ItemDetails = () => {
   const seller = item.seller;
 
   return (
-    <div className="page-container py-6 space-y-8">
+    <div className="page-container py-8 space-y-6">
       {/* Breadcrumb Navigation */}
       <motion.nav
         initial={{ opacity: 0, y: -6 }}
@@ -199,7 +198,7 @@ const ItemDetails = () => {
           Home
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-bakery-400" />
-        <Link to="/items" className="hover:text-caramel transition-colors">
+        <Link to="/items" className="hover:text-caramel transition-colors whitespace-nowrap">
           Browse Items
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-bakery-400" />
@@ -209,7 +208,7 @@ const ItemDetails = () => {
       </motion.nav>
 
       {/* Main Item Showcase Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 items-start">
         {/* Left: Image Carousel & Gallery */}
         <div className="space-y-3.5">
           <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-bakery-100 border border-bakery-200 shadow-warm">
@@ -231,9 +230,9 @@ const ItemDetails = () => {
             </AnimatePresence>
 
             {item.stock <= 0 && (
-              <div className="absolute inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center">
-                <span className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold text-xs uppercase tracking-wider shadow-md">
-                  Currently Out of Stock
+              <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                <span className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold text-xs shadow-md">
+                  Out of stock
                 </span>
               </div>
             )}
@@ -244,11 +243,10 @@ const ItemDetails = () => {
             <div className="flex gap-2 overflow-x-auto pb-1">
               {images.map((img, idx) => (
                 <motion.button
-                  whileHover={{ scale: 1.05 }}
                   whileTap={buttonTap}
                   key={idx}
                   onClick={() => setActiveImageIndex(idx)}
-                  className={`w-16 h-16 rounded-xl overflow-hidden border-2 shrink-0 transition-all ${
+                  className={`w-16 h-16 rounded-xl overflow-hidden border-2 shrink-0 transition-colors ${
                     activeImageIndex === idx
                       ? 'border-caramel shadow-xs ring-2 ring-caramel/20'
                       : 'border-bakery-200 opacity-60 hover:opacity-100'
@@ -288,7 +286,7 @@ const ItemDetails = () => {
               )}
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-chocolate leading-snug">
+            <h1 className="page-title">
               {item.title}
             </h1>
 
@@ -296,7 +294,7 @@ const ItemDetails = () => {
               to={seller?._id ? `/seller/${seller._id}` : '#'}
               className="inline-flex items-center gap-1.5 text-xs font-medium text-bakery-600 hover:text-caramel mt-2 transition-colors group"
             >
-              <Store className="w-3.5 h-3.5 text-caramel group-hover:scale-110 transition-transform" />
+              <Store className="w-3.5 h-3.5 text-caramel" />
               <span>
                 Sold by{' '}
                 <strong>{seller?.bakeryName || seller?.name || 'Home Baker'}</strong>
@@ -307,12 +305,12 @@ const ItemDetails = () => {
           {/* Price & Availability Card */}
           <motion.div
             variants={staggerItem}
-            className="p-4 card-bakery space-y-4"
+            className="p-5 card-bakery space-y-4"
           >
             <div className="flex items-center justify-between gap-3">
               <div>
-                <span className="text-[10px] uppercase font-bold text-bakery-500 tracking-wider block">
-                  {numQuantity > 1 ? 'Total Price (PKR)' : 'Price (PKR)'}
+                <span className="text-[11px] font-bold text-bakery-500 block">
+                  {numQuantity > 1 ? 'Total' : 'Price'}
                 </span>
                 <div className="price-sticker overflow-hidden">
                   <AnimatePresence mode="popLayout" initial={false}>
@@ -377,7 +375,7 @@ const ItemDetails = () => {
                 </label>
                 {item.allowsCustomization && (
                   <label className="block text-xs font-semibold text-chocolate">
-                    Customization note
+                    Note for the baker
                     <textarea value={customizationNote} onChange={(event) => setCustomizationNote(event.target.value)} maxLength={300} rows={3} className="input-bakery mt-1 w-full" />
                   </label>
                 )}
@@ -399,17 +397,17 @@ const ItemDetails = () => {
           {/* Preparation Time Notice */}
           <motion.div
             variants={staggerItem}
-            className="p-3.5 rounded-xl bg-bakery-50 border border-bakery-200 text-bakery-900 flex items-start gap-3 shadow-2xs"
+            className="p-5 card-bakery flex items-start gap-3"
           >
             <Clock className="w-4 h-4 text-caramel shrink-0 mt-0.5" />
-            <div className="text-xs">
+            <div className="text-sm">
               <h4 className="font-semibold text-chocolate">
-                Preparation Time
+                Preparation time
               </h4>
               <p className="text-bakery-700 mt-0.5 leading-relaxed">
-                This artisan item requires{' '}
+                The baker needs{' '}
                 <strong>{item.preparationTimeHours || 24} hours</strong>{' '}
-                notice to bake fresh from scratch.
+                to make this.
               </p>
             </div>
           </motion.div>
@@ -417,7 +415,7 @@ const ItemDetails = () => {
           {/* Item Description */}
           <motion.div variants={staggerItem} className="space-y-1.5">
             <h3 className="font-serif font-bold text-chocolate text-base">
-              About this treat
+              About this item
             </h3>
             <p className="text-xs sm:text-sm text-bakery-700 leading-relaxed whitespace-pre-line">
               {item.description}
@@ -429,16 +427,15 @@ const ItemDetails = () => {
       {/* Baker Storefront Summary Card */}
       {seller && (
         <motion.div
-          whileHover={cardHover}
-          className="bg-white rounded-2xl border border-bakery-200 p-6 shadow-warm transition-shadow"
+          className="card-bakery p-5 sm:p-6"
         >
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
             <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-xl bg-caramel/15 text-chocolate font-serif font-bold text-xl flex items-center justify-center border border-caramel/30 shadow-xs">
+              <div className="w-12 h-12 rounded-xl bg-[#EEF0F6] text-chocolate font-serif font-bold text-xl flex items-center justify-center shrink-0">
                 {seller.bakeryName?.charAt(0) || seller.name?.charAt(0) || 'B'}
               </div>
               <div>
-                <span className="text-[11px] font-semibold text-bakery-500 uppercase tracking-wider">
+                <span className="text-[11px] font-semibold text-bakery-500">
                   Home baker
                 </span>
                 <h3 className="text-lg font-serif font-bold text-chocolate mt-0.5">
@@ -455,13 +452,13 @@ const ItemDetails = () => {
               </div>
             </div>
 
-            <motion.div whileHover={{ scale: 1.04 }} whileTap={buttonTap}>
+            <motion.div whileTap={buttonTap}>
               <Link
                 to={`/seller/${seller._id}`}
-                className="btn-secondary text-xs py-2 px-4 self-start sm:self-auto inline-flex items-center gap-1.5 shadow-xs"
+                className="btn-secondary whitespace-nowrap"
               >
                 <Store className="w-3.5 h-3.5" />
-                <span>View seller storefront</span>
+                <span>Visit Store</span>
               </Link>
             </motion.div>
           </div>
@@ -470,13 +467,13 @@ const ItemDetails = () => {
 
       {/* Related Items from Same Category */}
       {relatedItems.length > 0 && (
-        <div className="space-y-4 pt-6 border-t border-bakery-200">
+        <div className="space-y-4 pt-2">
           <div>
             <h2 className="text-xl font-serif font-bold text-chocolate">
               More in {category?.name || category?.slug}
             </h2>
             <p className="text-xs text-bakery-600">
-              Other freshly baked treats in this category.
+              Other items in this category
             </p>
           </div>
 
@@ -484,7 +481,7 @@ const ItemDetails = () => {
             variants={staggerContainer(0.04)}
             initial="hidden"
             animate="visible"
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
           >
             {relatedItems.map((rel) => (
               <ItemCard key={rel._id} item={rel} />

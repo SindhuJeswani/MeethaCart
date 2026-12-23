@@ -1,13 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import Logo from '../components/common/Logo';
 import RoleChoiceModal from '../components/common/RoleChoiceModal';
 import heroImg from '../assets/hero.jpg';
 import { ShoppingBag, LogIn, UserPlus, Store } from 'lucide-react';
 import {
-  fadeUp,
   staggerContainer,
   staggerItem,
   buttonTap,
@@ -64,21 +63,16 @@ const Welcome = () => {
           loading="lazy"
           className="w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-chocolate/70 via-transparent to-transparent flex items-end p-4">
-          <p className="text-white text-xs font-medium drop-shadow-sm">
-            Freshly handcrafted cakes, brownies, and traditional sweets made to order.
-          </p>
-        </div>
-      </div>
+              </div>
 
       {/* LEFT HALF: MAIN CONTENT */}
-      <div className="flex-1 flex flex-col justify-between p-6 sm:p-10 lg:p-14 max-w-xl lg:max-w-none">
+      <div className="flex-1 flex flex-col justify-between p-6 sm:p-10 lg:p-14">
         {/* Top: Logo */}
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: TIMING.normal }}
-          className="flex items-center justify-between pb-4 border-b border-bakery-200/80"
+          className="flex items-center justify-between pb-4 border-b border-bakery-200"
         >
           <Logo variant="dark" size="md" />
         </motion.div>
@@ -91,8 +85,8 @@ const Welcome = () => {
           className="my-8 lg:my-auto space-y-6 max-w-md"
         >
           <motion.div variants={staggerItem} className="space-y-3">
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-chocolate leading-tight">
-              Fresh, Handcrafted Bakery Treats From Local Home Bakers
+            <h1 className="page-title">
+              Homemade cakes and mithai from home bakers near you
             </h1>
           </motion.div>
 
@@ -100,20 +94,19 @@ const Welcome = () => {
           <motion.div variants={staggerItem} className="space-y-3">
             <motion.button
               ref={primaryBtnRef}
-              whileHover={{ scale: 1.02, y: -1 }}
               whileTap={buttonTap}
               type="button"
               onClick={handleBrowseGuest}
-              className="w-full btn-primary min-h-[46px] py-3 px-5 text-sm font-semibold rounded-xl flex items-center justify-center gap-2 shadow-md"
+              className="w-full btn-primary h-12"
             >
               <ShoppingBag className="w-4 h-4 shrink-0" />
               <span>Browse Items</span>
             </motion.button>
 
-            <motion.div whileHover={{ scale: 1.015 }} whileTap={buttonTap}>
+            <motion.div whileTap={buttonTap}>
               <Link
                 to="/login"
-                className="w-full btn-secondary min-h-[46px] py-3 px-5 text-sm font-semibold rounded-xl flex items-center justify-center gap-2 bg-white hover:bg-bakery-100 border border-bakery-200 text-chocolate shadow-xs transition-colors"
+                className="w-full btn-secondary h-12"
               >
                 <LogIn className="w-4 h-4 shrink-0 text-caramel" />
                 <span>Sign In</span>
@@ -121,11 +114,10 @@ const Welcome = () => {
             </motion.div>
 
             <motion.button
-              whileHover={{ scale: 1.015 }}
               whileTap={buttonTap}
               type="button"
               onClick={() => setShowRoleModal(true)}
-              className="w-full btn-secondary min-h-[46px] py-3 px-5 text-sm font-semibold rounded-xl flex items-center justify-center gap-2 bg-white hover:bg-bakery-100 border border-bakery-200 text-chocolate shadow-xs transition-colors"
+              className="w-full btn-secondary h-12"
             >
               <UserPlus className="w-4 h-4 shrink-0 text-caramel" />
               <span>Create an Account</span>
@@ -136,7 +128,7 @@ const Welcome = () => {
           <motion.div variants={staggerItem} className="pt-2">
             <Link
               to="/register?role=seller"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-caramel hover:text-caramel-dark underline underline-offset-4 rounded hover:translate-x-0.5 transition-transform"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-caramel hover:underline"
             >
               <Store className="w-3.5 h-3.5" />
               <span>Want to sell? Register your home bakery</span>
@@ -161,11 +153,6 @@ const Welcome = () => {
           loading="lazy"
           className="w-full h-full object-cover"
         />
-        <div className="absolute inset-x-0 bottom-0 p-8 bg-gradient-to-t from-chocolate/85 via-chocolate/40 to-transparent">
-          <p className="text-white/95 text-sm font-medium drop-shadow-xs">
-            Freshly handcrafted cakes, brownies, and traditional sweets made to order.
-          </p>
-        </div>
       </div>
 
       {/* ROLE SELECTION MODAL */}

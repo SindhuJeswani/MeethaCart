@@ -92,7 +92,7 @@ Placing an order is all-or-nothing: if any part fails, stock, wallet and cart ar
 
 ---
 
-## 4. Demo wallet (4.21)
+## 4. Wallet (4.21)
 
 | Method and path | Who | What it does |
 |---|---|---|

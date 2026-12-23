@@ -176,7 +176,7 @@ async function run() {
     assert('Seller 2 submits bid (201)', bid2.status === 201);
 
     // Buyer top-up wallet and accept bid2 via Wallet
-    await reqJson('/wallet/topup', 'POST', buyerToken, { amount: 10000, method: 'Demo Card' });
+    await reqJson('/wallet/topup', 'POST', buyerToken, { amount: 10000, method: 'Card' });
 
     const acceptRes = await reqJson(
       `/custom-requests/${reqId}/bids/${bid2.data.bid._id}/accept`,

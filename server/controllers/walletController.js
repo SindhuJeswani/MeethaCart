@@ -1,7 +1,7 @@
 import { getOrCreateWallet, creditWallet } from '../services/walletService.js';
 import { getSettings } from '../services/settingsService.js';
 
-const ALLOWED_TOPUP_METHODS = ['Demo Card', 'EasyPaisa (Demo)', 'JazzCash (Demo)', 'Bank Transfer (Demo)'];
+const ALLOWED_TOPUP_METHODS = ['Card', 'EasyPaisa', 'JazzCash', 'Bank Transfer'];
 
 /**
  * @desc    Get current user's demo wallet balance & transaction history
@@ -48,19 +48,19 @@ export const addDemoFunds = async (req, res) => {
         success: false,
         message:
           numericAmount > demoWalletMaxTopup
-            ? `Maximum single demo top-up is Rs. ${demoWalletMaxTopup.toLocaleString()}`
+            ? `You can add up to Rs. ${demoWalletMaxTopup.toLocaleString()} at one time`
             : 'Please enter a valid amount'
       });
     }
 
     const roundedAmount = Math.round(numericAmount);
-    const selectedMethod = ALLOWED_TOPUP_METHODS.includes(method) ? method : 'Demo Top-up';
+    const selectedMethod = ALLOWED_TOPUP_METHODS.includes(method) ? method : 'Wallet';
 
     const { wallet, transaction } = await creditWallet({
       userId: req.user._id,
       amount: roundedAmount,
       type: 'credit',
-      description: `Added demo funds via ${selectedMethod}`,
+      description: `Money added from ${selectedMethod}`,
       method: selectedMethod
     });
 
@@ -70,7 +70,7 @@ export const addDemoFunds = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: `Rs. ${roundedAmount.toLocaleString()} added to your demo wallet.`,
+      message: `Rs. ${roundedAmount.toLocaleString()} added to your wallet.`,
       transaction,
       wallet: {
         balance: wallet.balance,

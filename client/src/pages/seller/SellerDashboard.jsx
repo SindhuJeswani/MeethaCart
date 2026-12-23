@@ -85,17 +85,17 @@ const SellerDashboard = () => {
   };
 
   return (
-    <div className="page-container py-8 space-y-8">
+    <div className="page-container py-8 space-y-6">
       {/* Seller Storefront Status Banner */}
       <motion.div
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: TIMING.normal, ease: EASING.out }}
-        className="rounded-2xl bg-[#4A2C1A] text-white p-6 sm:p-8 shadow-warm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+        className="rounded-2xl text-white p-5 sm:p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4"
         style={{ backgroundColor: 'var(--nav-bg)' }}
       >
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-caramel/20 text-caramel-light font-serif font-bold text-2xl flex items-center justify-center border border-caramel/40 shadow-xs uppercase">
+          <div className="w-16 h-16 rounded-2xl bg-white/10 text-white font-serif font-bold text-2xl flex items-center justify-center shrink-0 border border-white/20 uppercase">
             {user?.avatar ? (
               <img src={imageUrl(user.avatar)} alt="" className="w-full h-full rounded-2xl object-cover" />
             ) : (
@@ -103,44 +103,40 @@ const SellerDashboard = () => {
             )}
           </div>
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-[11px] uppercase tracking-wider text-caramel-light font-bold">
-                Baker Studio
-              </span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white leading-tight">
+                {user?.bakeryName || `${user?.name}'s Bakery`}
+              </h1>
               {isApproved && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-300 bg-emerald-500/20 border border-emerald-400/30 px-2 py-0.5 rounded-full">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-300">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  Storefront Approved
+                  Approved
                 </span>
               )}
               {isPending && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300 bg-amber-500/20 border border-amber-400/30 px-2 py-0.5 rounded-full">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-300">
                   <Clock className="w-3.5 h-3.5" />
-                  Pending Admin Approval
+                  Waiting for approval
                 </span>
               )}
               {isBlocked && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-300 bg-rose-500/20 border border-rose-400/30 px-2 py-0.5 rounded-full">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-300">
                   <XCircle className="w-3.5 h-3.5" />
-                  Account Suspended
+                  Blocked
                 </span>
               )}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white">
-              {user?.bakeryName || `${user?.name}'s Bakery`}
-            </h1>
-            <p className="text-white/70 text-xs mt-0.5">
-              Owner: <strong className="text-white font-medium">{user?.name}</strong> ·{' '}
-              {user?.email}
+            <p className="text-white/80 text-sm mt-1 break-all">
+              {user?.name} · {user?.email}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2">
           {isApproved && (
             <Link
               to="/seller/orders"
-              className="btn-primary text-xs py-2 px-3.5 shadow-xs inline-flex items-center gap-1.5"
+              className="btn-secondary"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
               <span>Orders</span>
@@ -149,40 +145,40 @@ const SellerDashboard = () => {
           {isApproved && (
             <Link
               to={`/seller/${user?._id}`}
-              className="btn-secondary text-xs py-2 px-3.5 bg-white/10 hover:bg-white/20 text-white border-white/20 shadow-xs inline-flex items-center gap-1.5"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-white border border-white/40 hover:bg-white/10 transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>Public Storefront</span>
+              <span>View Store</span>
             </Link>
           )}
           {isApproved && (
             <Link
               to="/seller/items/new"
-              className="btn-secondary text-xs py-2 px-3.5 bg-white/10 hover:bg-white/20 text-white border-white/20 shadow-xs inline-flex items-center gap-1.5"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-white border border-white/40 hover:bg-white/10 transition-colors"
             >
               <PlusCircle className="w-3.5 h-3.5" />
-              <span>Add Bakery Item</span>
+              <span>Add New Item</span>
             </Link>
           )}
         </div>
       </motion.div>
 
       {/* Main Grid: Kitchen Settings Form + Actions */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Storefront Details Form */}
         <motion.div
           variants={fadeUp}
           initial="hidden"
           animate="visible"
-          className="lg:col-span-8 bg-white rounded-2xl border border-bakery-200 p-6 sm:p-8 shadow-warm space-y-6"
+          className="lg:col-span-8 card-bakery p-5 sm:p-6 space-y-6"
         >
           <div className="border-b border-bakery-200/80 pb-4">
             <h2 className="font-serif font-bold text-chocolate text-xl flex items-center gap-2">
               <Store className="w-5 h-5 text-caramel" />
-              <span>Bakery Storefront & Kitchen Details</span>
+              <span>Store Details</span>
             </h2>
             <p className="text-xs text-bakery-600 mt-1">
-              Buyers in your city will see these details on your public bakery showcase.
+              Buyers see this on your store page
             </p>
           </div>
 
@@ -195,7 +191,7 @@ const SellerDashboard = () => {
                 className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2"
               >
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Bakery details have been updated successfully!</span>
+                <span>Store details saved.</span>
               </motion.div>
             )}
 
@@ -215,7 +211,7 @@ const SellerDashboard = () => {
           <form onSubmit={handleSave} noValidate className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="seller-name" className="block text-xs font-semibold uppercase tracking-wider text-bakery-700 mb-1.5">
+                <label htmlFor="seller-name" className="block text-xs font-semibold text-bakery-700 mb-1.5">
                   Your Name <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
@@ -230,7 +226,7 @@ const SellerDashboard = () => {
                 </div>
               </div>
               <div>
-                <label htmlFor="seller-language" className="block text-xs font-semibold uppercase tracking-wider text-bakery-700 mb-1.5">
+                <label htmlFor="seller-language" className="block text-xs font-semibold text-bakery-700 mb-1.5">
                   Preferred Language <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
@@ -249,8 +245,8 @@ const SellerDashboard = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-bakery-700 mb-1.5">
-                Bakery Brand Name <span className="text-red-500">*</span>
+              <label className="block text-xs font-semibold text-bakery-700 mb-1.5">
+                Store Name <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <Store className="w-4 h-4 text-bakery-400 absolute left-3.5 top-3.5" />
@@ -265,8 +261,8 @@ const SellerDashboard = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-bakery-700 mb-1.5">
-                Bakery Story & Specialties <span className="text-xs text-bakery-400 font-normal lowercase">(optional)</span>
+              <label className="block text-xs font-semibold text-bakery-700 mb-1.5">
+                About Your Store <span className="text-xs text-bakery-400 font-normal lowercase">(optional)</span>
               </label>
               <div className="relative">
                 <FileText className="w-4 h-4 text-bakery-400 absolute left-3.5 top-3.5" />
@@ -275,14 +271,14 @@ const SellerDashboard = () => {
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   className="input-bakery pl-10"
-                  placeholder="Describe your signature bakes (e.g. custom fondant cakes, Belgian brownies, pistachio nan khatai)..."
+                  placeholder="What do you bake?"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-bakery-700 mb-1.5">
-                Baker Contact Phone <span className="text-xs text-bakery-400 font-normal lowercase">(optional)</span>
+              <label className="block text-xs font-semibold text-bakery-700 mb-1.5">
+                Phone <span className="text-xs text-bakery-400 font-normal lowercase">(optional)</span>
               </label>
               <div className="relative">
                 <Phone className="w-4 h-4 text-bakery-400 absolute left-3.5 top-3.5" />
@@ -297,8 +293,8 @@ const SellerDashboard = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-bakery-700 mb-1.5">
-                Kitchen Address / Pickup Point <span className="text-xs text-bakery-400 font-normal lowercase">(optional)</span>
+              <label className="block text-xs font-semibold text-bakery-700 mb-1.5">
+                Address <span className="text-xs text-bakery-400 font-normal lowercase">(optional)</span>
               </label>
               <div className="relative">
                 <MapPin className="w-4 h-4 text-bakery-400 absolute left-3.5 top-3.5" />
@@ -306,7 +302,7 @@ const SellerDashboard = () => {
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Kitchen street address for customer pickup / dispatch (e.g. Clifton Block 4, Karachi)"
+                  placeholder="e.g. Clifton Block 4, Karachi"
                   className="input-bakery pl-10"
                 />
               </div>
@@ -315,7 +311,7 @@ const SellerDashboard = () => {
             <CategoryPicker chosen={bakeryCategories} onChange={setBakeryCategories} required={false} />
 
             <div>
-              <span className="block text-xs font-semibold uppercase tracking-wider text-bakery-700 mb-1.5">
+              <span className="block text-xs font-semibold text-bakery-700 mb-1.5">
                 Store Logo <span className="text-xs text-bakery-400 font-normal lowercase">(optional)</span>
               </span>
               <label className="flex items-center gap-3 p-3 rounded-xl border border-dashed border-bakery-300 hover:bg-bakery-50 cursor-pointer focus-within:ring-2 focus-within:ring-caramel">
@@ -342,34 +338,33 @@ const SellerDashboard = () => {
 
             <div className="pt-2">
               <motion.button
-                whileHover={{ scale: 1.02 }}
                 whileTap={buttonTap}
                 type="submit"
                 disabled={isSaving}
-                className="btn-primary py-2.5 px-6 text-xs inline-flex items-center gap-2 shadow-xs"
+                className="btn-primary"
               >
                 <Save className="w-4 h-4" />
-                <span>{isSaving ? 'Saving Changes...' : 'Save Bakery Details'}</span>
+                <span>{isSaving ? 'Saving...' : 'Save'}</span>
               </motion.button>
             </div>
           </form>
         </motion.div>
 
         {/* Right: Catalog Management & Storefront Links */}
-        <div className="lg:col-span-4 space-y-4">
+        <div className="lg:col-span-4 space-y-6">
           <motion.div
             variants={fadeUp}
             initial="hidden"
             animate="visible"
-            className="bg-white rounded-2xl border border-bakery-200 p-5 shadow-xs space-y-3"
+            className="card-bakery p-5 sm:p-6 space-y-3"
           >
             <h3 className="font-serif font-bold text-chocolate text-base">
-              My Bakery Catalog
+              My Items
             </h3>
             <p className="text-xs text-bakery-600">
               {isApproved
-                ? 'Manage your public menu listings, prices, images, and item availability.'
-                : 'Item publishing unlocks as soon as Admin approves your baker profile.'}
+                ? 'Change prices, photos and stock'
+                : 'You can add items after an admin approves your store.'}
             </p>
 
             <div className="pt-1 space-y-2">
@@ -377,36 +372,36 @@ const SellerDashboard = () => {
                 <>
                   <Link
                     to="/seller/items"
-                    className="btn-secondary text-xs w-full py-2.5 flex items-center justify-center gap-1.5"
+                    className="btn-secondary w-full"
                   >
                     <ShoppingBag className="w-3.5 h-3.5 text-caramel" />
-                    <span>Manage Bakery Items</span>
+                    <span>View My Items</span>
                   </Link>
                   <Link
                     to="/seller/items/new"
-                    className="btn-primary text-xs w-full py-2.5 flex items-center justify-center gap-1.5 shadow-xs"
+                    className="btn-primary w-full"
                   >
                     <PlusCircle className="w-3.5 h-3.5" />
-                    <span>Add New Bakery Item</span>
+                    <span>Add New Item</span>
                   </Link>
                 </>
               ) : (
                 <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-center text-xs text-amber-900 font-medium">
-                  Approval review in progress by MeethaCart Quality team.
+                  An admin is checking your store.
                 </div>
               )}
             </div>
           </motion.div>
 
-          <div className="bg-white rounded-2xl border border-bakery-200 p-5 shadow-xs space-y-2.5">
-            <h3 className="font-serif font-bold text-chocolate text-sm">
-              Quick Shortcuts
+          <div className="card-bakery p-5 sm:p-6 space-y-3">
+            <h3 className="font-serif font-bold text-chocolate text-base">
+              Go to
             </h3>
-            <div className="space-y-1.5 text-xs">
+            <div className="-mx-2 text-sm">
               {isApproved && (
                 <Link
                   to="/seller/orders"
-                  className="flex items-center justify-between p-2 rounded-lg hover:bg-bakery-100 transition-colors"
+                  className="flex items-center justify-between h-10 px-2 rounded-lg hover:bg-bakery-100 transition-colors"
                 >
                   <span className="font-medium text-bakery-800">Orders</span>
                   <ShoppingBag className="w-3.5 h-3.5 text-caramel" />
@@ -415,18 +410,18 @@ const SellerDashboard = () => {
               {isApproved && (
                 <Link
                   to={`/seller/${user?._id}`}
-                  className="flex items-center justify-between p-2 rounded-lg hover:bg-bakery-100 transition-colors"
+                  className="flex items-center justify-between h-10 px-2 rounded-lg hover:bg-bakery-100 transition-colors"
                 >
-                  <span className="font-medium text-bakery-800">Preview Public Storefront</span>
+                  <span className="font-medium text-bakery-800">My store page</span>
                   <ExternalLink className="w-3.5 h-3.5 text-caramel" />
                 </Link>
               )}
               <Link
                 to="/items"
-                className="flex items-center justify-between p-2 rounded-lg hover:bg-bakery-100 transition-colors"
+                className="flex items-center justify-between h-10 px-2 rounded-lg hover:bg-bakery-100 transition-colors"
               >
-                <span className="font-medium text-bakery-800">Browse Marketplace Catalog</span>
-                <span className="text-[10px] bg-amber-100 text-amber-900 border border-amber-200 px-1.5 py-0.5 rounded font-bold">Catalog</span>
+                <span className="font-medium text-bakery-800">All items on MeethaCart</span>
+                <ShoppingBag className="w-3.5 h-3.5 text-caramel" />
               </Link>
             </div>
           </div>

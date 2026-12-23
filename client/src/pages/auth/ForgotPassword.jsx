@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
 import { Mail, ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react';
@@ -26,7 +26,7 @@ const ForgotPassword = () => {
     setSuccess('');
 
     if (!email) {
-      setError('Please provide your registered email address.');
+      setError('Please enter your email address.');
       triggerShake();
       return;
     }
@@ -35,7 +35,7 @@ const ForgotPassword = () => {
       setIsSubmitting(true);
       const res = await api.post('/auth/forgot-password', { email: email.trim().toLowerCase() });
 
-      setSuccess('Reset code sent! Redirecting to verification...');
+      setSuccess('Code sent. Opening the next step...');
       setTimeout(() => {
         navigate('/verify-otp', {
           state: {
@@ -56,18 +56,18 @@ const ForgotPassword = () => {
   };
 
   const benefits = [
-    'Quick password recovery via your verified email address',
-    'Secure 6-digit one-time authorization code',
-    'Set a new strong password and regain access instantly'
+    'Enter the email you signed up with',
+    'We send you a 6-digit code',
+    'Use the code to set a new password'
   ];
 
   return (
     <AuthLayout
-      headline="Reset your account password"
+      headline="Reset your password"
       benefits={benefits}
-      footerNote="Account Security & Recovery"
+      footerNote="The code works for 5 minutes"
       formTitle="Forgot password?"
-      formSubtitle="Enter your registered email address and we will send you a verification code."
+      formSubtitle="Enter your email and we will send you a code"
       footerLinkText="Remembered your password?"
       footerLinkAction="Back to sign in"
       footerLinkTo="/login"
@@ -108,7 +108,7 @@ const ForgotPassword = () => {
         className="space-y-5"
       >
         <div>
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-bakery-700/90 mb-2">
+          <label className="block text-[11px] font-bold text-bakery-700/90 mb-2">
             Email address <span className="text-rose-500">*</span>
           </label>
           <div className="relative group">
@@ -135,17 +135,16 @@ const ForgotPassword = () => {
         </div>
 
         <motion.button
-          whileHover={{ scale: 1.015, y: -1 }}
           whileTap={buttonTap}
           type="submit"
           disabled={isSubmitting}
-          className="btn-primary w-full py-3.5 text-sm font-bold shadow-md transition-all duration-200 mt-3 flex items-center justify-center gap-2"
+          className="btn-primary w-full py-3.5 text-sm font-bold shadow-md transition-colors duration-200 mt-3 flex items-center justify-center gap-2"
         >
           {isSubmitting ? (
             <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
           ) : (
             <>
-              <span>Send verification code</span>
+              <span>Send Code</span>
               <ArrowRight className="w-4 h-4" />
             </>
           )}

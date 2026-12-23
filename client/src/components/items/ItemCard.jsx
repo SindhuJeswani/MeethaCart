@@ -79,12 +79,12 @@ const ItemCard = ({ item }) => {
     }
 
     if (item.sizes?.length && !selectedSize) {
-      toast.error('Please select a valid size');
+      toast.error('Please choose a size');
       return;
     }
 
     if (item.flavors?.length && !selectedFlavor) {
-      toast.error('Please select a valid flavor');
+      toast.error('Please choose a flavor');
       return;
     }
 
@@ -97,7 +97,7 @@ const ItemCard = ({ item }) => {
         customizationNote: item?.allowsCustomization ? customizationNote : ''
       });
       setIsOptionsOpen(false);
-      toast.success(result.message || 'Item added to cart!');
+      toast.success(result.message || 'Added to cart');
     } catch (error) {
       toast.error(error.message || 'Server error. Item was not added.');
     } finally {
@@ -119,11 +119,10 @@ const ItemCard = ({ item }) => {
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-bakery-100">
         <Link to={`/items/${item?._id}`} className="block w-full h-full overflow-hidden">
           <motion.img
-            whileHover={{ scale: 1.07 }}
             transition={{ duration: 0.4, ease: EASING.out }}
             src={imageUrl(item?.images?.[0], fallbackImg)}
             alt={item?.title || 'Bakery item'}
-            className="w-full h-full object-cover transition-transform"
+            className="w-full h-full object-cover"
             loading="lazy"
             onError={(e) => {
               e.target.onerror = null;
@@ -134,35 +133,35 @@ const ItemCard = ({ item }) => {
 
         {/* Unavailable overlay */}
         {isUnavailable && (
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center">
-            <span className="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold text-xs uppercase tracking-wider shadow-sm">
+          <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+            <span className="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold text-xs shadow-sm">
               {outOfStock ? 'Out of stock' : 'Unavailable'}
             </span>
           </div>
         )}
 
         {/* Badges */}
-        <div className="absolute top-2.5 left-2.5 flex flex-col items-start gap-1.5 pointer-events-none max-w-[calc(100%-1.25rem)]">
+        <div className="absolute top-3 left-3 right-3 flex flex-wrap items-start gap-1.5 pointer-events-none">
           {categoryName && (
-            <span className="max-w-full truncate whitespace-nowrap px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-white/95 text-chocolate shadow-[0_2px_8px_rgba(74,44,26,0.06)] border border-amber-950/[0.08] backdrop-blur-xs">
+            <span className="max-w-full truncate whitespace-nowrap px-2 py-0.5 rounded-md text-xs font-medium bg-white text-chocolate">
               {categoryName}
             </span>
           )}
           {showEggless && (
-            <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-emerald-600 text-white shadow-2xs">
+            <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-700 text-white">
               Eggless
             </span>
           )}
-          {freshToday && !outOfStock && (
-            <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-caramel text-white shadow-2xs">
-              Fresh today
-            </span>
-          )}
         </div>
+        {freshToday && !outOfStock && (
+          <span className="absolute bottom-3 left-3 pointer-events-none px-2 py-0.5 rounded-md text-xs font-medium bg-caramel text-white">
+            Fresh today
+          </span>
+        )}
       </div>
 
       {/* Card Body */}
-      <div className="p-3 sm:p-4 flex-1 flex flex-col gap-3">
+      <div className="p-3 sm:p-4 flex-1 flex flex-col gap-4">
         <div>
           {/* Seller / Location */}
           <Link
@@ -183,24 +182,24 @@ const ItemCard = ({ item }) => {
         </div>
 
         {/* Pricing & Details Link */}
-        <div className="pt-3 border-t border-amber-950/[0.06] space-y-3 mt-auto">
+        <div className="space-y-3 mt-auto">
           <div className="flex items-center justify-between gap-2">
             <div className="text-sm sm:text-base font-serif font-bold text-chocolate leading-none">
               Rs. {item?.price ? item.price.toLocaleString() : '0'}
             </div>
             {item?.preparationTimeHours ? (
-              <span className="text-[10px] text-bakery-500 font-medium flex items-center gap-1">
-                <Clock className="w-2.5 h-2.5 text-caramel" />
+              <span className="text-xs text-bakery-600 flex items-center gap-1">
+                <Clock className="w-3 h-3" />
                 <span>{item.preparationTimeHours} h prep</span>
               </span>
             ) : null}
           </div>
 
           <div className="flex items-center gap-2">
-            <motion.div className="flex-1 min-w-0" whileHover={{ scale: 1.02 }} whileTap={buttonTap}>
+            <motion.div className="flex-1 min-w-0" whileTap={buttonTap}>
               <Link
                 to={`/items/${item?._id}`}
-                className="btn-primary w-full min-w-0 text-[10px] sm:text-xs py-2 px-2 sm:px-3 font-bold rounded-xl whitespace-nowrap shadow-xs hover:shadow-sm"
+                className="btn-secondary w-full min-w-0 h-9 text-xs !px-2 whitespace-nowrap"
               >
                 <span className="sm:hidden">View</span>
                 <span className="hidden sm:inline">View item</span>
@@ -208,15 +207,14 @@ const ItemCard = ({ item }) => {
             </motion.div>
             {isBuyerOrGuest && (
               <motion.button
-                className="btn-secondary flex-1 min-w-0 text-[10px] sm:text-xs py-2 px-2 sm:px-3 font-bold rounded-xl whitespace-nowrap flex items-center justify-center gap-1 disabled:opacity-60 disabled:cursor-not-allowed"
-                whileHover={!isUnavailable ? { scale: 1.03 } : undefined}
+                className="btn-primary flex-1 min-w-0 h-9 text-xs !px-2 whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed"
                 whileTap={!isUnavailable ? buttonTap : undefined}
                 type="button"
                 disabled={isUnavailable || isAdding}
                 onClick={handleAddToCart}
                 aria-label={isUnavailable ? 'Item unavailable' : isAdding ? 'Adding item to cart' : 'Add item to cart'}
               >
-                <ShoppingCart className="w-3 h-3" />
+                <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden sm:inline">{isUnavailable ? 'Unavailable' : isAdding ? 'Adding...' : 'Add to Cart'}</span>
               </motion.button>
             )}
@@ -263,7 +261,7 @@ const ItemCard = ({ item }) => {
               </label>
             )}
             <button type="button" onClick={handleAddToCart} disabled={isAdding || !Number.isInteger(Number(quantity)) || Number(quantity) < 1 || Number(quantity) > item.stock || (item?.sizes?.length > 0 && !selectedSize) || (item?.flavors?.length > 0 && !selectedFlavor)} className="btn-primary w-full justify-center disabled:opacity-60">
-              {isAdding ? 'Adding...' : 'Confirm and Add to Cart'}
+              {isAdding ? 'Adding...' : 'Add to Cart'}
             </button>
           </div>
         </div>,

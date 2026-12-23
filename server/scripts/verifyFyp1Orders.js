@@ -21,7 +21,7 @@ const seller = await makeUser('seller');
 const rival = await makeUser('seller');
 
 const fund = (user, amount) =>
-  creditWallet({ userId: user.id, amount, description: 'Test funds', method: 'Demo Card' });
+  creditWallet({ userId: user.id, amount, description: 'Test funds', method: 'Card' });
 const balance = async (user) => (await getOrCreateWallet(user.id)).balance;
 const historySize = async (user) => (await Wallet.findOne({ user: user.id })).transactions.length;
 const delivery = { deliveryAddress: 'House 1, Karachi', contactNumber: '03001234567' };
@@ -118,9 +118,9 @@ await section('4.17-4.19 Accept, reject and complete an order', async () => {
 await section('4.21 Wallet follows the admin setting', async () => {
   const buyer = await makeUser('buyer');
   await request('PUT', '/admin/settings', { token: admin.token, body: { defaultBiddingDays: 3, demoWalletMaxTopup: 500, allowGuestBrowsing: true } });
-  const over = await request('POST', '/wallet/topup', { token: buyer.token, body: { amount: 501, method: 'Demo Card' } });
-  check('a top-up over the admin limit is refused', over.status === 400 && over.message === 'Maximum single demo top-up is Rs. 500', over.message);
-  const ok = await request('POST', '/wallet/topup', { token: buyer.token, body: { amount: 500, method: 'Demo Card' } });
+  const over = await request('POST', '/wallet/topup', { token: buyer.token, body: { amount: 501, method: 'Card' } });
+  check('a top-up over the admin limit is refused', over.status === 400 && over.message === 'You can add up to Rs. 500 at one time', over.message);
+  const ok = await request('POST', '/wallet/topup', { token: buyer.token, body: { amount: 500, method: 'Card' } });
   check('a top-up at the limit is accepted', ok.status === 200);
   const pub = await request('GET', '/settings/public');
   check('the app can read the settings it needs', pub.data.settings?.defaultBiddingDays === 3 && pub.data.settings?.demoWalletMaxTopup === 500, JSON.stringify(pub.data));

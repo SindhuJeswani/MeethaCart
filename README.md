@@ -4,9 +4,9 @@
 
 # MeethaCart
 
-**Handcrafted & Artisanal Bakery Marketplace**
+**Homemade cakes, mithai and bakes from home bakers**
 
-MeethaCart connects passionate home bakers across Pakistan with customers who appreciate fresh, preservative-free artisanal cakes, traditional mithai, pastries, and savory bakes.
+MeethaCart is a website where home bakers in Pakistan sell cakes, mithai, pastries and savoury bakes, and buyers order them online.
 
 ---
 
@@ -40,7 +40,7 @@ npm run generate-icons
 cd server
 npm install
 cp .env.example .env   # Then fill in JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD and email settings
-npm run seed           # Demo data. Deletes everything already in the database
+npm run seed           # Sample data. Deletes everything already in the database
 npm run dev            # Starts server on http://localhost:5000
 npm test               # FYP-I checks on a temporary database
 ```

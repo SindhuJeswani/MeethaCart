@@ -893,7 +893,7 @@ export const updateSystemSettings = async (req, res) => {
     if (!Number.isFinite(maxTopup) || maxTopup < 100 || maxTopup > 1000000) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid setting value: demo wallet max top-up must be 100–1,000,000 PKR.'
+        message: 'Invalid setting value: the wallet limit must be between Rs. 100 and Rs. 1,000,000.'
       });
     }
 

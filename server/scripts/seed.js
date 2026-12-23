@@ -56,7 +56,7 @@ export const seedDatabase = async () => {
     password: defaultPassword,
     role: 'seller',
     bakeryName: "Fatima's Oven Art",
-    bio: 'Artisan home baker specializing in customized Belgian chocolate ganache cakes, celebration tiers, and lotus dream jars.',
+    bio: 'I bake custom chocolate cakes, party cakes and lotus jars at home.',
     phone: '03001234501',
     storeAddress: 'Clifton Block 4, Karachi',
     bakeryCategories: ['Custom Cakes', 'Brownies & Desserts'],
@@ -100,11 +100,11 @@ export const seedDatabase = async () => {
     email: 'bilal.breads@meethacart.pk',
     password: defaultPassword,
     role: 'seller',
-    bakeryName: 'Crust & Crumb Artisan Bakes',
+    bakeryName: 'Crust & Crumb Bakes',
     bio: 'Naturally fermented wild sourdough boules, butter brioche loaves, and rosemary focaccia baked fresh on demand.',
     phone: '03001234504',
     storeAddress: 'DHA Phase 6, Karachi',
-    bakeryCategories: ['Artisanal Breads & Buns'],
+    bakeryCategories: ['Breads & Buns'],
     storeInfoSubmittedAt: new Date(),
     isVerified: true,
     sellerStatus: 'pending'
@@ -176,7 +176,7 @@ export const seedDatabase = async () => {
   const categoriesData = [
     {
       name: 'Custom Cakes',
-      description: 'Handcrafted celebration cakes, bespoke wedding tiers, and customized anniversary bakes.',
+      description: 'Birthday, wedding and anniversary cakes made to order.',
       image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=600&auto=format&fit=crop',
       isActive: true
     },
@@ -199,7 +199,7 @@ export const seedDatabase = async () => {
       isActive: true
     },
     {
-      name: 'Artisanal Breads & Buns',
+      name: 'Breads & Buns',
       description: 'Naturally fermented wild sourdough, French butter brioche, and fragrant rosemary focaccia.',
       image: 'https://images.unsplash.com/photo-1589367920969-ab8e050bbb04?w=600&auto=format&fit=crop',
       isActive: true
@@ -416,12 +416,12 @@ export const seedDatabase = async () => {
       images: ['https://images.unsplash.com/photo-1618923850107-d1a234d7a73a?w=600&auto=format&fit=crop']
     },
 
-    // ── Category: Artisanal Breads & Buns (Fatima & Zainab) ──
+    // ── Category: Breads & Buns (Fatima & Zainab) ──
     {
       title: 'Rustic Country Sourdough Loaf (800g)',
-      description: '36-hour slow-fermented wild yeast artisan bread with a blistery crust and open, chewy crumb.',
+      description: 'Sourdough bread, slow-fermented for 36 hours, with a crisp crust and soft middle.',
       seller: sellerFatima._id,
-      category: createdCategories['Artisanal Breads & Buns']._id,
+      category: createdCategories['Breads & Buns']._id,
       price: 680,
       stock: 10,
       preparationTimeHours: 36,
@@ -432,7 +432,7 @@ export const seedDatabase = async () => {
       title: 'French Butter Brioche Loaf (600g)',
       description: 'Golden, feather-light enriched bread made with 82% European butter and farm-fresh eggs.',
       seller: sellerZainab._id,
-      category: createdCategories['Artisanal Breads & Buns']._id,
+      category: createdCategories['Breads & Buns']._id,
       price: 780,
       stock: 8,
       preparationTimeHours: 12,
@@ -443,7 +443,7 @@ export const seedDatabase = async () => {
       title: 'Garlic & Rosemary Sea Salt Focaccia',
       description: 'Italian sheet bread generously dimpled with extra virgin olive oil, fresh rosemary, and flaky sea salt.',
       seller: sellerFatima._id,
-      category: createdCategories['Artisanal Breads & Buns']._id,
+      category: createdCategories['Breads & Buns']._id,
       price: 580,
       stock: 12,
       preparationTimeHours: 8,
@@ -516,7 +516,7 @@ export const seedDatabase = async () => {
 
   console.log('\n🎉 =======================================================');
   console.log('🎉 SEEDING COMPLETED SUCCESSFULLY!');
-  console.log('🎉 Admin: Sindhu Jeswani (admin@meethacart.pk / Password123!)');
+  console.log(`🎉 Admin: ${admin.name} (${admin.email}, password: ADMIN_PASSWORD in server/.env)`);
   console.log('🎉 5 Sellers (Fatima, Tariq, Zainab, Bilal [Pending], Hamza [Blocked])');
   console.log('🎉 5 Buyers (Sara, Omer, Hira, Usman, Mahnoor)');
   console.log(`🎉 ${Object.keys(createdCategories).length} Categories | ${sampleItems.length} Bakery Items`);

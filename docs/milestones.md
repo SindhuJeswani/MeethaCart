@@ -72,12 +72,12 @@ This checklist tracks the implementation, security validations, and test evidenc
 
 ---
 
-## Milestone 6 (M6): COD & Internal/Demo Wallet Payment
+## Milestone 6 (M6): Cash on Delivery and Wallet Payment
 - [x] Wallet Model & Service (`Wallet.js`, `walletService.js`) auto-created for buyer & seller accounts
 - [x] Wallet API (`/api/wallet`, `/api/wallet/topup`) with positive/cap validation & transaction history
 - [x] Checkout payment selector (`COD` vs `Wallet`) with insufficient balance guard
 - [x] Automatic wallet refund on rejected `Wallet` orders & seller payout on completed `Wallet` orders
-- [x] Demo-only notice, protected `/wallet` route, and Navbar link (`verifyWalletM6.js`: 14/14 passing)
+- [x] Notice that no real money is used, protected `/wallet` route, and Navbar link (`verifyWalletM6.js`: 14/14 passing)
 
 ---
 
@@ -109,7 +109,7 @@ This checklist tracks the implementation, security validations, and test evidenc
 | 4.12 | Browse, search and filter | Done |
 | 4.13–4.15 | Cart | Done |
 | 4.16–4.20 | Orders: place, accept, reject, update status, tracking | Done |
-| 4.21 | Demo wallet | Done |
+| 4.21 | Wallet | Done |
 | 4.22–4.23 | Follow and notifications | Done |
 | 4.24–4.26 | Custom requests, bids, accept bid | Done; translating bid notes is FYP-II |
 | 4.34 | Categories, orders and system settings | Done |
@@ -132,17 +132,18 @@ npm test
 
 | Script | Covers |
 |---|---|
+| `verifyWebsite.js` | Every API address the website calls exists on the server; payment labels |
 | `verifyFyp1Accounts.js` | 4.1–4.12, 4.22–4.23, 4.34 |
 | `verifyFyp1Orders.js` | 4.13–4.21, 4.24–4.26 |
-| `verifyWalletM6.js` | Demo wallet |
+| `verifyWalletM6.js` | Wallet |
 | `verifyFyp1M7M8.js` | Follow, notifications, requests, bids, moderation |
 
-These four use a temporary in-memory database and never read `server/.env`.
+`verifyWebsite.js` needs no database. The other four use a temporary in-memory database. None of them read `server/.env`.
 
 The older scripts (`testM2`, `testM3`, `testM4M5`, `testOtp`, `testEmailDetection`, `verifyM1toM6`, `runAuditWorkflow`) use the database in `server/.env`, and `testM2` **deletes and re-creates all data**. Point `MONGO_URI` at an empty test database before running them.
 
 ---
 
-## Demo data (`npm run seed`, replaces all existing data)
+## Sample data (`npm run seed`, replaces all existing data)
 - 1 admin (from `server/.env`), 5 sellers (3 approved, 1 pending, 1 blocked), 5 buyers
 - 7 categories, 24 items

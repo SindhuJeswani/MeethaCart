@@ -15,7 +15,7 @@ const RoleChoiceModal = ({ isOpen, onClose, onSelectRole }) => {
         exit="exit"
         role="dialog"
         aria-modal="true"
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
       >
         <motion.div
           variants={modalIn}
@@ -42,7 +42,6 @@ const RoleChoiceModal = ({ isOpen, onClose, onSelectRole }) => {
           <div className="space-y-3 pt-1">
             {/* Buyer Option */}
             <motion.button
-              whileHover={{ scale: 1.02 }}
               whileTap={buttonTap}
               type="button"
               onClick={() => onSelectRole('buyer')}
@@ -53,18 +52,17 @@ const RoleChoiceModal = ({ isOpen, onClose, onSelectRole }) => {
               </div>
               <div className="flex-1">
                 <div className="font-semibold text-chocolate text-xs sm:text-sm flex items-center justify-between">
-                  <span>I want to buy homemade bakes</span>
+                  <span>I want to buy</span>
                   <ArrowRight className="w-3.5 h-3.5 text-bakery-400 group-hover:text-caramel group-hover:translate-x-0.5 transition-transform" />
                 </div>
                 <p className="text-[11px] text-bakery-500 mt-0.5">
-                  Order fresh handcrafted cakes, bakes and sweets from local home bakers.
+                  Order cakes, bakes and sweets from home bakers.
                 </p>
               </div>
             </motion.button>
 
             {/* Seller Option */}
             <motion.button
-              whileHover={{ scale: 1.02 }}
               whileTap={buttonTap}
               type="button"
               onClick={() => onSelectRole('seller')}
@@ -75,11 +73,11 @@ const RoleChoiceModal = ({ isOpen, onClose, onSelectRole }) => {
               </div>
               <div className="flex-1">
                 <div className="font-semibold text-chocolate text-xs sm:text-sm flex items-center justify-between">
-                  <span>I am a home baker & want to sell</span>
+                  <span>I want to sell</span>
                   <ArrowRight className="w-3.5 h-3.5 text-bakery-400 group-hover:text-caramel group-hover:translate-x-0.5 transition-transform" />
                 </div>
                 <p className="text-[11px] text-bakery-500 mt-0.5">
-                  Sell your handcrafted baked goods and grow your homemade bakery business.
+                  List what you bake at home and take orders.
                 </p>
               </div>
             </motion.button>

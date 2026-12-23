@@ -50,7 +50,7 @@ class EmailService {
     // Always log OTP in console during development or for demo @meethacart.com accounts
     if (process.env.NODE_ENV !== 'production' || mode === 'dev' || to.endsWith('@meethacart.com')) {
       console.log('\n======================================================');
-      console.log(`[MEETHACART OTP - DEV & DEMO ACCOUNTS]`);
+      console.log(`[MEETHACART OTP - TEST ACCOUNTS]`);
       console.log(`TO:      ${to}`);
       console.log(`PURPOSE: ${purpose}`);
       console.log(`OTP:     >>> ${otp} <<< (Valid for 5 minutes)`);
@@ -70,17 +70,17 @@ class EmailService {
           <h1 style="color: #4A2C1A; margin: 0; font-size: 24px; font-weight: bold; font-family: Georgia, serif;">
             Meetha<span style="color: #B5372A;">Cart</span>
           </h1>
-          <p style="color: #78350F; margin: 4px 0 0 0; font-size: 13px;">Homemade & Artisanal Bakery Marketplace</p>
+          <p style="color: #78350F; margin: 4px 0 0 0; font-size: 13px;">Homemade cakes and mithai</p>
         </div>
         <div style="background-color: #FFFFFF; padding: 24px; border-radius: 8px; border: 1px solid #F3EDE4;">
           <h2 style="color: #1F2937; margin-top: 0; font-size: 18px;">${title}</h2>
-          <p style="color: #4B5563; line-height: 1.5; font-size: 14px;">Use the 6-digit security code below to proceed. This code is valid for <strong>5 minutes</strong> and can only be used once.</p>
+          <p style="color: #4B5563; line-height: 1.5; font-size: 14px;">Enter this 6-digit code on MeethaCart. It works for <strong>5 minutes</strong> and only once.</p>
           <div style="text-align: center; margin: 24px 0;">
             <span style="display: inline-block; font-size: 32px; font-weight: 700; letter-spacing: 6px; color: #B45309; background-color: #FEF3C7; padding: 12px 28px; border-radius: 8px; border: 1px dashed #F59E0B;">
               ${otp}
             </span>
           </div>
-          <p style="color: #9CA3AF; font-size: 12px; margin-bottom: 0;">If you did not request this code, please ignore this email. Never share your OTP with anyone.</p>
+          <p style="color: #9CA3AF; font-size: 12px; margin-bottom: 0;">Did not ask for this code? You can ignore this email. Do not share the code with anyone.</p>
         </div>
       </div>
     `;

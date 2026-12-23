@@ -24,7 +24,7 @@ const walletTransactionSchema = new mongoose.Schema(
     },
     method: {
       type: String,
-      default: 'Demo Wallet',
+      default: 'Wallet',
       trim: true
     },
     orderId: {

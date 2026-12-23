@@ -3,7 +3,7 @@ import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { useSettings } from '../../context/SettingsContext';
 import AdminSidebar from '../../components/admin/AdminSidebar';
-import { Settings, Save } from 'lucide-react';
+import { Save } from 'lucide-react';
 
 const AdminSettings = () => {
   const toast = useToast();
@@ -38,7 +38,7 @@ const AdminSettings = () => {
         allowGuestBrowsing
       });
       if (res.data?.success) {
-        toast.success('System settings saved.');
+        toast.success('Settings saved.');
         refreshSettings();
       }
     } catch (err) {
@@ -49,23 +49,22 @@ const AdminSettings = () => {
   };
 
   return (
-    <div className="flex flex-col md:flex-row min-h-[calc(100vh-80px)]">
+    <div className="flex-1 flex flex-col md:flex-row">
       <AdminSidebar />
 
-      <main className="flex-1 p-6 sm:p-8 space-y-6 bg-bakery-50/50 overflow-y-auto">
+      <main className="admin-main">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-chocolate flex items-center gap-2.5">
-            <Settings className="w-7 h-7 text-amber-600" />
+          <h1 className="page-title flex flex-wrap items-center gap-3">
             <span>System Settings</span>
           </h1>
-          <p className="text-xs sm:text-sm text-bakery-600 mt-1">
-            Configure platform defaults for custom request bidding and demo wallet limits.
+          <p className="text-sm text-bakery-600 mt-1">
+            Bidding time and wallet limit for the whole site
           </p>
         </div>
 
         <form
           onSubmit={handleSave}
-          className="bg-white rounded-2xl border border-bakery-200 p-6 max-w-xl shadow-warm space-y-4"
+          className="card-bakery p-5 sm:p-6 max-w-xl space-y-4"
         >
           {isLoading ? (
             <p className="text-xs text-bakery-500">Loading settings...</p>
@@ -73,7 +72,7 @@ const AdminSettings = () => {
             <>
               <div>
                 <label className="block text-xs font-semibold text-bakery-700 mb-1">
-                  Default Custom Request Bidding Period (Days)
+                  Days open for bids on a custom request
                 </label>
                 <input
                   type="number"
@@ -81,14 +80,14 @@ const AdminSettings = () => {
                   max="60"
                   value={defaultBiddingDays}
                   onChange={(e) => setDefaultBiddingDays(e.target.value)}
-                  className="input-bakery text-xs"
+                  className="input-bakery"
                   required
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-bakery-700 mb-1">
-                  Demo Wallet Max Single Top-up (PKR)
+                  Most money a buyer can add to the wallet at one time (Rs.)
                 </label>
                 <input
                   type="number"
@@ -96,25 +95,25 @@ const AdminSettings = () => {
                   max="1000000"
                   value={demoWalletMaxTopup}
                   onChange={(e) => setDemoWalletMaxTopup(e.target.value)}
-                  className="input-bakery text-xs"
+                  className="input-bakery"
                   required
                 />
               </div>
 
-              <label className="flex items-center gap-2.5 text-xs font-medium text-chocolate cursor-pointer">
+              <label className="flex items-center gap-2.5 text-sm text-chocolate cursor-pointer">
                 <input
                   type="checkbox"
                   checked={allowGuestBrowsing}
                   onChange={(e) => setAllowGuestBrowsing(e.target.checked)}
                   className="rounded border-bakery-300"
                 />
-                <span>Allow guest browsing of public bakery items</span>
+                <span>Let visitors browse items without signing in</span>
               </label>
 
               <button
                 type="submit"
                 disabled={isSaving}
-                className="btn-primary text-xs py-2.5 px-5 font-bold inline-flex items-center gap-1.5"
+                className="btn-primary"
               >
                 <Save className="w-4 h-4" />
                 <span>{isSaving ? 'Saving...' : 'Save Settings'}</span>

@@ -60,20 +60,20 @@ const Footer = () => {
           borderTopColor: 'var(--color-primary)'
         }}
       >
-      <Container className="py-12">
+      <Container className={`py-12 ${location.pathname.startsWith('/admin') ? '!max-w-none' : ''}`}>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
 
           {/* Col 1: Brand */}
           <div className="lg:col-span-4 space-y-4">
             <Logo variant="light" size="md" showSubtitle={true} to="/" />
             <p className="text-white/70 text-xs sm:text-sm leading-relaxed max-w-sm">
-              An online marketplace connecting local home bakers across Pakistan with people who love fresh, homemade baked goods.
+              Buy homemade cakes, mithai and bakes from home bakers in Pakistan.
             </p>
           </div>
 
           {/* Col 2: Shop */}
           <div className="lg:col-span-3 space-y-3">
-            <h4 className="text-white text-sm font-semibold font-serif tracking-wide">
+            <h4 className="text-white text-sm font-semibold font-serif">
               Shop
             </h4>
             <ul className="space-y-2.5 text-xs sm:text-sm">
@@ -103,7 +103,7 @@ const Footer = () => {
 
           {/* Col 3: Sell */}
           <div className="lg:col-span-2 space-y-3">
-            <h4 className="text-white text-sm font-semibold font-serif tracking-wide">
+            <h4 className="text-white text-sm font-semibold font-serif">
               Sell
             </h4>
             <ul className="space-y-2.5 text-xs sm:text-sm">
@@ -123,7 +123,7 @@ const Footer = () => {
 
           {/* Col 4: Help & Contact */}
           <div className="lg:col-span-3 space-y-3">
-            <h4 className="text-white text-sm font-semibold font-serif tracking-wide">
+            <h4 className="text-white text-sm font-semibold font-serif">
               Help
             </h4>
             <ul className="space-y-2.5 text-xs sm:text-sm">
@@ -155,7 +155,7 @@ const Footer = () => {
         <div className="border-t border-white/10 mt-10 pt-6 flex flex-col md:flex-row items-center justify-between text-xs text-white/55 gap-3">
           <p>© {new Date().getFullYear()} MeethaCart. All rights reserved.</p>
           <p className="text-white/50 text-center md:text-left">
-            Available in Karachi, Lahore, Islamabad & across Pakistan.
+            For home bakers in Pakistan
           </p>
           <div className="flex items-center gap-4">
             <Link to="/terms" className="hover:text-white/80 transition-colors">

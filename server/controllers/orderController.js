@@ -85,7 +85,7 @@ export const createOrder = async (req, res) => {
     } else {
       return res.status(400).json({
         success: false,
-        message: 'Invalid payment method. Choose Cash on Delivery (COD) or Demo Wallet.'
+        message: 'Please choose Cash on Delivery or Wallet.'
       });
     }
 
@@ -220,7 +220,7 @@ export const createOrder = async (req, res) => {
             userId: req.user._id,
             amount: totalAmount,
             description: `Order Payment #${orderNumber}`,
-            method: 'Demo Wallet',
+            method: 'Wallet',
             orderNumber
           });
           if (!payment) throw new UserFacingError('Insufficient wallet balance');
@@ -243,7 +243,7 @@ export const createOrder = async (req, res) => {
             {
               status: ORDER_STATUS.PLACED,
               timestamp: new Date(),
-              note: paidByWallet ? 'Order placed and paid via Demo Wallet' : 'Order placed by buyer'
+              note: paidByWallet ? 'Order placed and paid from wallet' : 'Order placed by buyer'
             }
           ],
           rejectionReason: null
@@ -273,7 +273,7 @@ export const createOrder = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Order(s) placed successfully.',
+      message: 'Order placed.',
       orders: populatedOrders,
       orderCount: populatedOrders.length
     });
@@ -515,7 +515,7 @@ export const rejectOrder = async (req, res) => {
       type: 'order_update',
       title: `Order #${order.orderNumber} Rejected`,
       message: `Your order was rejected: "${order.rejectionReason}".${
-        order.paymentStatus === PAYMENT_STATUS.REFUNDED ? ' Funds have been refunded to your demo wallet.' : ''
+        order.paymentStatus === PAYMENT_STATUS.REFUNDED ? ' The money is back in your wallet.' : ''
       }`,
       link: `/orders/${order._id}`
     });

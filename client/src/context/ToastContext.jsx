@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
-import { slideInRight, buttonTap } from '../animations/motion';
+import { buttonTap } from '../animations/motion';
 
 const ToastContext = createContext(null);
 
@@ -49,7 +49,7 @@ export const ToastProvider = ({ children }) => {
               animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, x: 30, scale: 0.92, transition: { duration: 0.18 } }}
               transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-              className={`pointer-events-auto relative overflow-hidden rounded-xl border p-4 shadow-warm-lg flex items-start gap-3 backdrop-blur-md ${
+              className={`pointer-events-auto relative overflow-hidden rounded-xl border p-4 shadow-warm-lg flex items-start gap-3 ${
                 item.type === 'error'
                   ? 'bg-rose-50/95 border-rose-300 text-rose-900'
                   : item.type === 'info'

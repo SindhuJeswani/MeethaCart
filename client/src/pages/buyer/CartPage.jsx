@@ -14,13 +14,11 @@ import {
   AlertCircle,
   ShoppingBasket,
   Store,
-  Tag,
-  ShieldCheck,
   Edit2,
   Check,
   X
 } from 'lucide-react';
-import { buttonTap, TIMING, EASING } from '../../animations/motion';
+import { TIMING } from '../../animations/motion';
 import { imageUrl } from '../../utils/imageUrl';
 import fallbackImg from '../../assets/fallback-item.jpg';
 
@@ -88,7 +86,7 @@ const CartPage = () => {
       setProcessingId(cartItemId);
       await updateCartItem(cartItemId, editOptions);
       setEditingItemId(null);
-      toast.success('Options updated');
+      toast.success('Changes saved');
     } catch (err) {
       setActionError(err.message || 'Server error. Cart was not updated.');
     } finally {
@@ -103,7 +101,7 @@ const CartPage = () => {
       setProcessingId(confirmDeleteId);
       await removeItem(confirmDeleteId);
       setConfirmDeleteId(null);
-      toast.info('Item removed from cart');
+      toast.info('Item removed');
     } catch (err) {
       setActionError(err.message || 'Server error. Item was not removed.');
     } finally {
@@ -121,10 +119,10 @@ const CartPage = () => {
           Please Sign In
         </h2>
         <p className="text-xs text-bakery-600">
-          Sign in to access your personal shopping cart and place orders.
+          Sign in to see your cart and place an order.
         </p>
         <Link to="/login" className="btn-primary inline-flex items-center gap-2 text-xs py-2.5 px-6 shadow-xs">
-          <span>Sign In to Continue</span>
+          <span>Sign In</span>
           <ArrowRight className="w-4 h-4" />
         </Link>
       </div>
@@ -132,23 +130,22 @@ const CartPage = () => {
   }
 
   return (
-    <div className="page-container py-8 max-w-5xl mx-auto space-y-6">
+    <div className="page-container py-8 space-y-6">
       {/* Title Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-bakery-200 pb-4">
+      <div className="page-head">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-chocolate flex items-center gap-2.5">
-            <ShoppingBag className="w-7 h-7 text-caramel" />
-            <span>Bakery Shopping Cart</span>
+          <h1 className="page-title flex flex-wrap items-center gap-3">
+            <span>My Cart</span>
           </h1>
-          <p className="text-xs text-bakery-600 mt-0.5">
-            Review your handcrafted sweets, change options or quantities, and proceed to checkout.
+          <p className="text-sm text-bakery-600 mt-1">
+            Check your items before you order
           </p>
         </div>
 
         {items.length > 0 && (
           <button
             onClick={() => {
-              if (window.confirm('Are you sure you want to clear your entire cart?')) {
+              if (window.confirm('Remove everything from your cart?')) {
                 handleClearCart();
               }
             }}
@@ -186,22 +183,18 @@ const CartPage = () => {
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: TIMING.normal }}
-          className="bg-white rounded-2xl border border-bakery-200 p-12 text-center max-w-md mx-auto shadow-xs space-y-6"
+          className="bg-white rounded-2xl border border-bakery-200 p-10 text-center space-y-5"
         >
-          <motion.div
-            animate={{ y: [0, -8, 0] }}
-            transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-            className="w-24 h-24 rounded-full bg-amber-50 border border-amber-200 mx-auto flex items-center justify-center text-caramel shadow-xs"
-          >
-            <ShoppingBasket className="w-12 h-12 stroke-[1.5]" />
-          </motion.div>
+          <div className="w-16 h-16 rounded-2xl bg-[#EEF0F6] text-chocolate mx-auto flex items-center justify-center">
+            <ShoppingBasket className="w-8 h-8" />
+          </div>
 
           <div className="space-y-1.5">
             <h2 className="text-xl font-serif font-bold text-chocolate">
-              Your bakery cart is empty
+              Your cart is empty
             </h2>
             <p className="text-xs text-bakery-600 max-w-xs mx-auto leading-relaxed">
-              Explore fresh handcrafted cakes, traditional mithai, and artisanal bakes from local home bakers.
+              Add a cake, some mithai or anything else you like.
             </p>
           </div>
 
@@ -210,16 +203,16 @@ const CartPage = () => {
             className="btn-primary inline-flex items-center gap-2 text-xs py-2.5 px-5 shadow-xs"
           >
             <ShoppingBag className="w-4 h-4" />
-            <span>Explore Bakery Treats</span>
+            <span>Browse Items</span>
           </Link>
         </motion.div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Cart Items List */}
           <div className="lg:col-span-8 space-y-3">
-            <div className="bg-white rounded-xl border border-bakery-200 overflow-hidden shadow-xs divide-y divide-bakery-100">
-              <div className="p-4 bg-bakery-50/70 flex items-center justify-between text-xs font-semibold text-bakery-700">
-                <span>Selected Items ({cartCount})</span>
+            <div className="card-bakery overflow-hidden divide-y divide-bakery-200">
+              <div className="px-5 py-4 flex items-center justify-between text-sm font-semibold text-chocolate">
+                <span>Items ({cartCount})</span>
                 <span>Subtotal</span>
               </div>
 
@@ -237,13 +230,13 @@ const CartPage = () => {
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: 'auto' }}
                       exit={{ opacity: 0, height: 0 }}
-                      className="p-4 sm:p-5 flex flex-col gap-3"
+                      className="p-5 flex flex-col gap-3"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                         <div className="flex items-start gap-3.5">
                           <img
                             src={imageSrc}
-                            alt={product.title || 'Bakery Item'}
+                            alt={product.title || 'Item'}
                             className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover border border-bakery-200 shrink-0 bg-bakery-100"
                             onError={(e) => {
                               e.target.onerror = null;
@@ -256,28 +249,28 @@ const CartPage = () => {
                             </h3>
                             <p className="text-[11px] text-bakery-600 flex items-center gap-1.5">
                               <Store className="w-3 h-3 text-caramel" />
-                              <span>{product.seller?.bakeryName || product.seller?.name || 'Artisan Baker'}</span>
+                              <span>{product.seller?.bakeryName || product.seller?.name || 'Home Baker'}</span>
                             </p>
 
                             {/* Displayed Options */}
                             <div className="flex flex-wrap gap-1.5 pt-1">
                               {entry.selectedSize && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-semibold">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-semibold">
                                   Size: {entry.selectedSize}
                                 </span>
                               )}
                               {entry.selectedFlavor && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-semibold">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-semibold">
                                   Flavor: {entry.selectedFlavor}
                                 </span>
                               )}
                               {entry.customizationNote && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-bakery-100 border border-bakery-200 text-chocolate text-[10px]">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-bakery-100 border border-bakery-200 text-chocolate text-[11px]">
                                   Note: "{entry.customizationNote}"
                                 </span>
                               )}
                               {entry.isUnavailable && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 border border-rose-300 text-rose-800 text-[10px] font-bold">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 border border-rose-300 text-rose-800 text-[11px] font-bold">
                                   <AlertCircle className="w-3 h-3 text-rose-600" />
                                   <span>Unavailable: {entry.unavailableReason || 'Please remove this item'}</span>
                                 </span>
@@ -359,7 +352,7 @@ const CartPage = () => {
                           className="pt-3 border-t border-bakery-100 bg-bakery-50/70 p-3.5 rounded-xl space-y-3"
                         >
                           <div className="flex items-center justify-between text-xs font-semibold text-chocolate">
-                            <span>Change Item Options:</span>
+                            <span>Change options for</span>
                             <button
                               onClick={() => setEditingItemId(null)}
                               className="text-bakery-400 hover:text-bakery-700"
@@ -371,7 +364,7 @@ const CartPage = () => {
                           {product.sizes && product.sizes.length > 0 && (
                             <div>
                               <label className="block text-[11px] font-semibold text-bakery-700 mb-1">
-                                Size Option:
+                                Size
                               </label>
                               <select
                                 value={editOptions.selectedSize}
@@ -392,7 +385,7 @@ const CartPage = () => {
                           {product.flavors && product.flavors.length > 0 && (
                             <div>
                               <label className="block text-[11px] font-semibold text-bakery-700 mb-1">
-                                Flavor Option:
+                                Flavor
                               </label>
                               <select
                                 value={editOptions.selectedFlavor}
@@ -413,7 +406,7 @@ const CartPage = () => {
                           {product.allowsCustomization && (
                             <div>
                               <label className="block text-[11px] font-semibold text-bakery-700 mb-1">
-                                Customization Request:
+                                Note
                               </label>
                               <input
                                 type="text"
@@ -421,7 +414,7 @@ const CartPage = () => {
                                 onChange={(e) =>
                                   setEditOptions({ ...editOptions, customizationNote: e.target.value })
                                 }
-                                placeholder="e.g. Message on cake, sugar level..."
+                                placeholder="e.g. Message on the cake"
                                 className="input-bakery text-xs py-1.5 bg-white"
                               />
                             </div>
@@ -441,7 +434,7 @@ const CartPage = () => {
                               className="btn-primary py-1 px-3.5 text-xs inline-flex items-center gap-1"
                             >
                               <Check className="w-3 h-3" />
-                              <span>Apply Changes</span>
+                              <span>Save</span>
                             </button>
                           </div>
                         </motion.div>
@@ -455,46 +448,46 @@ const CartPage = () => {
 
           {/* Cart Summary & Checkout Action */}
           <div className="lg:col-span-4">
-            <div className="bg-white rounded-xl border border-bakery-200 p-5 shadow-xs space-y-4 sticky top-20">
-              <h3 className="font-serif font-bold text-chocolate text-base border-b border-bakery-100 pb-2.5">
+            <div className="card-bakery p-5 space-y-4 sticky top-24">
+              <h3 className="font-serif font-bold text-chocolate text-base border-b border-bakery-200 pb-3">
                 Cart Summary
               </h3>
 
-              <div className="space-y-2.5 text-xs">
-                <div className="flex justify-between text-bakery-600">
-                  <span>Total Items</span>
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between gap-4 text-bakery-600">
+                  <span>Items</span>
                   <span className="font-semibold text-chocolate">{cartCount}</span>
                 </div>
-                <div className="flex justify-between text-bakery-600">
+                <div className="flex justify-between gap-4 text-bakery-600">
                   <span>Payment Method</span>
-                  <span className="font-semibold text-chocolate">Cash on Delivery (COD)</span>
+                  <span className="font-semibold text-chocolate text-right">Cash on Delivery or Wallet</span>
                 </div>
-                <div className="border-t border-bakery-200 pt-2.5 flex justify-between text-sm font-bold text-chocolate">
-                  <span>Cart Total</span>
+                <div className="border-t border-bakery-200 pt-3 flex justify-between items-baseline text-base font-bold text-chocolate">
+                  <span>Total</span>
                   <span className="text-caramel font-serif text-lg">
                     Rs. <AnimatedCounter value={totalPrice} />
                   </span>
                 </div>
               </div>
 
-              <div className="pt-2">
+              <div>
                 {hasUnavailableItem ? (
                   <div className="space-y-2">
                     <button
                       type="button"
                       disabled
-                      className="btn-secondary w-full py-3 px-5 text-xs font-bold flex items-center justify-center gap-2 opacity-60 cursor-not-allowed"
+                      className="btn-secondary w-full opacity-60 cursor-not-allowed"
                     >
-                      <span>Checkout Disabled</span>
+                      <span>Checkout</span>
                     </button>
                     <p className="text-[11px] text-rose-600 text-center font-medium">
-                      An item in your cart is no longer available ({unavailableNames.join(', ')}). Please remove it to proceed.
+                      An item in your cart is no longer available ({unavailableNames.join(', ')}). Please remove it to continue.
                     </p>
                   </div>
                 ) : (
                   <Link
                     to="/checkout"
-                    className="btn-primary w-full py-3 px-5 text-xs font-bold flex items-center justify-center gap-2 shadow-xs"
+                    className="btn-primary w-full"
                   >
                     <span>Proceed to Checkout</span>
                     <ArrowRight className="w-4 h-4" />
@@ -502,18 +495,13 @@ const CartPage = () => {
                 )}
               </div>
 
-              <div className="pt-1">
+              <div>
                 <Link
                   to="/items"
-                  className="text-xs text-caramel hover:text-caramel-dark font-medium text-center block transition-colors"
+                  className="text-sm text-caramel hover:underline font-medium text-center block"
                 >
-                  ← Add more treats from bakeries
+                  Add more items
                 </Link>
-              </div>
-
-              <div className="p-3 bg-amber-50 rounded-lg border border-amber-200/80 flex items-center gap-2 text-[11px] text-amber-900">
-                <ShieldCheck className="w-4 h-4 text-caramel shrink-0" />
-                <span>Handcrafted fresh by verified local home bakers.</span>
               </div>
             </div>
           </div>
@@ -523,7 +511,7 @@ const CartPage = () => {
       {/* Confirmation Modal for Removing Item */}
       <AnimatePresence>
         {confirmDeleteId && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -536,9 +524,9 @@ const CartPage = () => {
                   <Trash2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-serif font-bold text-base">Remove Item?</h3>
+                  <h3 className="font-serif font-bold text-base">Remove item?</h3>
                   <p className="text-xs text-bakery-600">
-                    Are you sure you want to remove this item from your cart?
+                    It will be taken out of your cart.
                   </p>
                 </div>
               </div>
@@ -557,7 +545,7 @@ const CartPage = () => {
                   disabled={processingId === confirmDeleteId}
                   className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors shadow-xs"
                 >
-                  {processingId === confirmDeleteId ? 'Removing...' : 'Yes, Remove'}
+                  {processingId === confirmDeleteId ? 'Removing...' : 'Remove'}
                 </button>
               </div>
             </motion.div>

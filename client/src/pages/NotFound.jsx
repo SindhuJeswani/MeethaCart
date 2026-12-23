@@ -16,11 +16,11 @@ const NotFound = () => {
         </span>
 
         <div className="space-y-1.5">
-          <h1 className="text-xl sm:text-2xl font-serif font-bold text-chocolate">
+          <h1 className="page-title">
             Page Not Found
           </h1>
-          <p className="text-xs sm:text-sm text-bakery-600 leading-relaxed">
-            The page you are looking for does not exist, has been removed, or was moved to another URL.
+          <p className="text-sm text-bakery-600 mt-1">
+            This page does not exist or has been moved.
           </p>
         </div>
 

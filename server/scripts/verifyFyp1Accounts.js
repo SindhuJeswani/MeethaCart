@@ -66,7 +66,7 @@ await section('4.1 Buyer sign up', async () => {
   const ok = await complete(pass, { address: 'House 5, Lahore' });
   check('the delivery address is saved', ok.status === 200 && (await User.findById(buyer.id)).address === 'House 5, Lahore', `${ok.status}`);
   check('the buyer can then sign in', (await signIn(buyer)).status === 200);
-  check('a demo wallet was created with the account', Boolean(await Wallet.exists({ user: buyer.id })));
+  check('a wallet was created with the account', Boolean(await Wallet.exists({ user: buyer.id })));
   check('profile completion needs a pass', (await complete(undefined, { address: 'x' })).status === 401);
 });
 

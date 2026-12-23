@@ -6,13 +6,7 @@ import { Mail, Lock, User, Store, Phone, Languages, ArrowRight, AlertCircle, Shi
 import { FieldError, inputClass } from '../../components/auth/FormNotes';
 import AuthLayout from '../../components/auth/AuthLayout';
 import RoleChoiceModal from '../../components/common/RoleChoiceModal';
-import {
-  shakeVariant,
-  fadeUp,
-  buttonTap,
-  TIMING,
-  EASING
-} from '../../animations/motion';
+import { shakeVariant, buttonTap } from '../../animations/motion';
 
 const Register = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -117,7 +111,7 @@ const Register = () => {
               phone: phone.trim(),
               preferredLanguage
             },
-            message: 'A 6-digit verification code has been sent to your email.'
+            message: 'We sent a 6-digit code to your email.'
           }
         });
       }
@@ -135,15 +129,15 @@ const Register = () => {
   };
 
   const sellerBenefits = [
-    'Create your bespoke online bakery storefront in minutes',
-    'List custom cakes, artisan breads, and traditional desserts',
-    'Receive orders directly from customers in your local area'
+    'Set up your own store page',
+    'List your cakes, breads and desserts',
+    'Get orders from buyers near you'
   ];
 
   const buyerBenefits = [
-    'Freshly made bakes from verified local home bakers',
-    'Request custom designs, weights, and delivery dates',
-    'Order handcrafted cakes, mithai and treats'
+    'Homemade bakes from local home bakers',
+    'Choose the design, weight and date you want',
+    'Follow your order from start to finish'
   ];
 
   const isSeller = role === 'seller';
@@ -165,16 +159,16 @@ const Register = () => {
       <AuthLayout
         headline={
           isSeller
-            ? 'Start selling your homemade treats today'
-            : 'Join MeethaCart to discover local homemade bakes'
+            ? 'Sell what you bake at home'
+            : 'Order from home bakers near you'
         }
         benefits={isSeller ? sellerBenefits : buyerBenefits}
-        footerNote="Secure Email OTP Verification"
+        footerNote="We check every email with a code"
         formTitle={isSeller ? 'Create a seller account' : 'Create a buyer account'}
         formSubtitle={
           isSeller
-            ? 'Register as a certified home baker seller'
-            : 'Register to order fresh baked celebration cakes'
+            ? 'For home bakers who want to sell'
+            : 'For people who want to order'
         }
         footerLinkText="Already have an account?"
         footerLinkAction="Sign in"
@@ -189,15 +183,15 @@ const Register = () => {
               <User className="w-4 h-4 text-caramel" />
             )}
             <div>
-              <span className="text-[10px] uppercase font-bold tracking-wider text-bakery-500 block">
+              <span className="text-[11px] font-bold text-bakery-500 block">
                 Account Type
               </span>
               <span className="text-xs sm:text-sm font-bold text-chocolate">
-                {isSeller ? 'Home Baker & Seller' : 'Buyer (Sweet Lover)'}
+                {isSeller ? 'Seller' : 'Buyer'}
               </span>
             </div>
           </div>
-          <span className="text-[10px] font-semibold text-bakery-600 bg-white px-2 py-0.5 rounded-md border border-amber-950/[0.08]">
+          <span className="text-[11px] font-semibold text-bakery-600 bg-white px-2 py-0.5 rounded-md border border-amber-950/[0.08]">
             Selected
           </span>
         </div>
@@ -226,7 +220,7 @@ const Register = () => {
         >
           {/* Full Name */}
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-bakery-700/90 mb-2">
+            <label className="block text-[11px] font-bold text-bakery-700/90 mb-2">
               Full name <span className="text-rose-500">*</span>
             </label>
             <div className="relative group">
@@ -250,7 +244,7 @@ const Register = () => {
 
           {/* Email */}
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-bakery-700/90 mb-2">
+            <label className="block text-[11px] font-bold text-bakery-700/90 mb-2">
               Email address <span className="text-rose-500">*</span>
             </label>
             <div className="relative group">
@@ -275,7 +269,7 @@ const Register = () => {
 
           {/* Phone */}
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-bakery-700/90 mb-2">
+            <label className="block text-[11px] font-bold text-bakery-700/90 mb-2">
               Phone number <span className="text-rose-500">*</span>
             </label>
             <div className="relative group">
@@ -301,7 +295,7 @@ const Register = () => {
           <div>
             <label
               htmlFor="preferred-language"
-              className="block text-[11px] font-bold uppercase tracking-wider text-bakery-700/90 mb-2"
+              className="block text-[11px] font-bold text-bakery-700/90 mb-2"
             >
               Preferred language <span className="text-rose-500">*</span>
             </label>
@@ -330,7 +324,7 @@ const Register = () => {
           {/* Password & Confirm with Eye Show/Hide Toggles */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-bakery-700/90 mb-2">
+              <label className="block text-[11px] font-bold text-bakery-700/90 mb-2">
                 Password <span className="text-rose-500">*</span>
               </label>
               <div className="relative group">
@@ -342,7 +336,7 @@ const Register = () => {
                     setPassword(e.target.value);
                     clearFieldError('password');
                   }}
-                  placeholder="Min 8 characters"
+                  placeholder="At least 8 characters"
                   aria-label="Password"
                   required
                   autoComplete="new-password"
@@ -361,7 +355,7 @@ const Register = () => {
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-bakery-700/90 mb-2">
+              <label className="block text-[11px] font-bold text-bakery-700/90 mb-2">
                 Confirm password <span className="text-rose-500">*</span>
               </label>
               <div className="relative group">
@@ -373,7 +367,7 @@ const Register = () => {
                     setConfirmPassword(e.target.value);
                     clearFieldError('confirmPassword');
                   }}
-                  placeholder="Re-enter password"
+                  placeholder="Type it again"
                   aria-label="Confirm password"
                   required
                   autoComplete="new-password"
@@ -420,11 +414,10 @@ const Register = () => {
 
           {/* Submit with scale & spinner */}
           <motion.button
-            whileHover={{ scale: 1.015, y: -1 }}
             whileTap={buttonTap}
             type="submit"
             disabled={isSubmitting}
-            className="btn-primary w-full py-3.5 text-sm font-bold shadow-md transition-all duration-200 mt-3 flex items-center justify-center gap-2"
+            className="btn-primary w-full py-3.5 text-sm font-bold shadow-md transition-colors duration-200 mt-3 flex items-center justify-center gap-2"
           >
             {isSubmitting ? (
               <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -439,7 +432,7 @@ const Register = () => {
 
         <div className="pt-4 border-t border-amber-950/[0.06] mt-6 flex items-center gap-2 text-xs text-bakery-600 bg-amber-50/40 p-3 rounded-xl border border-amber-950/[0.04]">
           <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span className="font-medium">A 6-digit verification code will be sent to your email.</span>
+          <span className="font-medium">We will send a 6-digit code to your email.</span>
         </div>
       </AuthLayout>
     </>

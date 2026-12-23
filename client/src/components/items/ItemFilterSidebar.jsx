@@ -49,15 +49,14 @@ const ItemFilterSidebar = ({
             <button
               type="button"
               onClick={() => onSelectCategory('all')}
-              className={`w-full text-left px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center justify-between ${
+              className={`w-full text-left h-8 px-2 rounded-md text-sm transition-colors flex items-center justify-between ${
                 selectedCategory === 'all'
-                  ? 'bg-caramel/15 text-chocolate font-semibold'
-                  : 'text-bakery-700 hover:bg-bakery-100'
+                  ? 'bg-[#EEF0F6] text-chocolate font-semibold'
+                  : 'text-chocolate hover:bg-bakery-100'
               }`}
             >
               <span>All items</span>
-              {selectedCategory === 'all' && (
-                <span className="w-1.5 h-1.5 rounded-full bg-caramel"></span>
+              {selectedCategory === 'all' && (<span className="w-1.5 h-1.5 rounded-full bg-caramel" />
               )}
             </button>
 
@@ -66,15 +65,14 @@ const ItemFilterSidebar = ({
                 key={cat._id}
                 type="button"
                 onClick={() => onSelectCategory(cat.slug || cat._id)}
-                className={`w-full text-left px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center justify-between ${
+                className={`w-full text-left h-8 px-2 rounded-md text-sm transition-colors flex items-center justify-between ${
                   selectedCategory === cat.slug || selectedCategory === cat._id
-                    ? 'bg-caramel/15 text-chocolate font-semibold'
-                    : 'text-bakery-700 hover:bg-bakery-100'
+                    ? 'bg-[#EEF0F6] text-chocolate font-semibold'
+                    : 'text-chocolate hover:bg-bakery-100'
                 }`}
               >
                 <span>{cat.name || cat.slug}</span>
-                {(selectedCategory === cat.slug || selectedCategory === cat._id) && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-caramel"></span>
+                {(selectedCategory === cat.slug || selectedCategory === cat._id) && (<span className="w-1.5 h-1.5 rounded-full bg-caramel" />
                 )}
               </button>
             ))}
@@ -143,14 +141,14 @@ const ItemFilterSidebar = ({
         {/* Availability */}
         <div className="pt-3 border-t border-bakery-200">
           <span className="text-xs font-semibold text-bakery-700 block mb-2">Availability</span>
-          <label className="flex items-center gap-2 p-2 rounded-md hover:bg-bakery-100 transition-colors cursor-pointer border border-bakery-200">
+          <label className="flex items-center gap-2 h-8 cursor-pointer">
             <input
               type="checkbox"
               checked={showUnavailable}
               onChange={(e) => onToggleUnavailable(e.target.checked)}
               className="w-4 h-4 rounded text-caramel focus:ring-caramel border-bakery-300"
             />
-            <span className="text-xs font-medium text-bakery-800">Include unavailable items</span>
+            <span className="text-sm text-chocolate">Include unavailable items</span>
           </label>
         </div>
 
@@ -159,14 +157,14 @@ const ItemFilterSidebar = ({
           <label className="text-xs font-semibold text-bakery-700 block mb-2">
             Dietary preference
           </label>
-          <label className="flex items-center gap-2 p-2 rounded-md hover:bg-bakery-100 transition-colors cursor-pointer border border-bakery-200">
+          <label className="flex items-center gap-2 h-8 cursor-pointer">
             <input
               type="checkbox"
               checked={isEggless}
               onChange={(e) => onToggleEggless(e.target.checked)}
               className="w-4 h-4 rounded text-caramel focus:ring-caramel border-bakery-300"
             />
-            <span className="text-xs font-medium text-bakery-800">
+            <span className="text-sm text-chocolate">
               Eggless only
             </span>
           </label>

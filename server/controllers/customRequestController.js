@@ -547,7 +547,7 @@ export const acceptBid = async (req, res) => {
           userId: req.user._id,
           amount: bid.price,
           description: `Custom Order Payment #${orderNumber}`,
-          method: 'Demo Wallet',
+          method: 'Wallet',
           orderNumber
         });
         if (!payment) throw new UserFacingError('Insufficient wallet balance');
@@ -597,7 +597,7 @@ export const acceptBid = async (req, res) => {
     await createNotification({
       recipient: bid.seller,
       type: 'bid_accepted',
-      title: `Your Bid Was Accepted! (#${order.orderNumber})`,
+      title: `Your bid was accepted (#${order.orderNumber})`,
       message: `Your bid of Rs. ${bid.price.toLocaleString()} for "${request.title}" was accepted and converted into Order #${order.orderNumber}.`,
       link: '/seller/orders'
     });
@@ -605,7 +605,7 @@ export const acceptBid = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Bid accepted! Order created.',
+      message: 'Bid accepted. Your order is placed.',
       order,
       request: closedRequest
     });

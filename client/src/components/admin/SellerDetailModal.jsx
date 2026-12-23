@@ -40,7 +40,7 @@ const SellerDetailModal = ({ isOpen, sellerId, onClose, onStatusChange }) => {
           exit={{ opacity: 0 }}
           transition={{ duration: TIMING.fast, ease: EASING.out }}
           onClick={onClose}
-          className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+          className="fixed inset-0 bg-black/60"
         />
 
         {/* Modal Window Container */}
@@ -55,7 +55,7 @@ const SellerDetailModal = ({ isOpen, sellerId, onClose, onStatusChange }) => {
           <div className="px-6 py-4 bg-white border-b border-bakery-200 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-600"></span>
-              <h3 className="text-sm font-bold text-chocolate tracking-wide">
+              <h3 className="text-sm font-bold text-chocolate">
                 Seller Details
               </h3>
             </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { motion, useSpring, useTransform } from 'framer-motion';
+
 
 /**
  * Animated Counter
@@ -36,7 +36,7 @@ const AnimatedCounter = ({ value = 0, duration = 0.8, prefix = '', suffix = '' }
   return (
     <span>
       {prefix}
-      {displayValue}
+      {displayValue.toLocaleString()}
       {suffix}
     </span>
   );

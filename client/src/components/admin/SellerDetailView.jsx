@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import api from '../../services/api';
+import { shortDate } from '../../utils/dates';
 import { imageUrl } from '../../utils/imageUrl';
 import useSellerBlocking from './useSellerBlocking';
 import { useToast } from '../../context/ToastContext';
 import {
-  Store,
   User,
   Mail,
   Phone,
@@ -15,35 +15,22 @@ import {
   CheckCircle2,
   XCircle,
   Clock,
-  Shield,
   ShieldAlert,
   ShieldCheck,
   DollarSign,
-  Package,
   Cake,
   Search,
-  Filter,
   Eye,
   Power,
   ExternalLink,
   RefreshCw,
   AlertCircle,
-  Layers,
   FileText,
   Copy,
   Check,
-  ChevronDown,
   ShoppingBag
 } from 'lucide-react';
-import {
-  fadeUp,
-  staggerContainer,
-  staggerItem,
-  cardHover,
-  buttonTap,
-  TIMING,
-  EASING
-} from '../../animations/motion';
+import { staggerItem, buttonTap } from '../../animations/motion';
 import fallbackImg from '../../assets/fallback-item.jpg';
 
 const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }) => {
@@ -90,7 +77,7 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
     if (navigator.clipboard) {
       navigator.clipboard.writeText(text);
       setCopiedField(fieldName);
-      toast.success(`${fieldName} copied to clipboard!`);
+      toast.success(`${fieldName} copied`);
       setTimeout(() => setCopiedField(null), 2000);
     }
   };
@@ -103,8 +90,8 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
       if (res.data?.success) {
         toast.success(
           res.data.isAvailable
-            ? 'Listing is now active.'
-            : 'Listing has been paused.'
+            ? 'Item is now active.'
+            : 'Item paused.'
         );
         setData((prev) => {
           if (!prev) return prev;
@@ -147,7 +134,7 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
         status: 'approved'
       });
       if (res.data?.success) {
-        toast.success('Seller approved successfully.');
+        toast.success('Seller approved.');
         showNewStatus('approved');
       }
     } catch (err) {
@@ -161,7 +148,7 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
     return (
       <div className="p-16 flex flex-col items-center justify-center gap-3">
         <RefreshCw className="w-8 h-8 text-caramel animate-spin" />
-        <p className="text-sm font-medium text-bakery-600">Loading seller details...</p>
+        <p className="text-sm font-medium text-bakery-600">Loading seller...</p>
       </div>
     );
   }
@@ -173,7 +160,7 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
           <AlertCircle className="w-7 h-7" />
         </div>
         <h3 className="font-serif font-bold text-chocolate text-xl">Seller Not Found</h3>
-        <p className="text-xs text-bakery-600">{error || 'Seller profile could not be retrieved.'}</p>
+        <p className="text-xs text-bakery-600">{error || 'We could not load this seller.'}</p>
         <button onClick={fetchSellerDetails} className="btn-secondary text-xs py-2 px-4">
           <RefreshCw className="w-3.5 h-3.5" />
           <span>Try Again</span>
@@ -218,11 +205,11 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
       {blockingDialog}
 
       {/* ── 1. Top Seller Profile Header ── */}
-      <div className="card-bakery p-6 bg-gradient-to-br from-white via-white to-amber-50/30 border border-bakery-200">
+      <div className="card-bakery p-4 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           {/* Avatar & Identity */}
           <div className="flex items-start sm:items-center gap-4">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-amber-600 to-amber-500 text-white font-serif font-bold text-2xl sm:text-3xl flex items-center justify-center shrink-0 shadow-warm">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-chocolate text-white font-serif font-bold text-2xl sm:text-3xl flex items-center justify-center shrink-0 shadow-warm">
               {seller.avatar ? (
                 <img
                   src={imageUrl(seller.avatar)}
@@ -236,7 +223,7 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
 
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-serif font-bold text-chocolate">
+                <h1 className="page-title">
                   {seller.bakeryName || `${seller.name}'s Bakery`}
                 </h1>
 
@@ -282,7 +269,7 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
                 <span>•</span>
                 <span className="flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5 text-bakery-400" />
-                  <span>Joined {new Date(seller.createdAt).toLocaleDateString()}</span>
+                  <span>Joined {shortDate(seller.createdAt)}</span>
                 </span>
                 <span>•</span>
                 <span className="text-[11px] font-mono text-bakery-400">ID: {seller._id}</span>
@@ -294,11 +281,10 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
           <div className="flex flex-wrap items-center gap-2 self-start lg:self-center">
             {['pending', 'rejected'].includes(seller.sellerStatus) && (
               <motion.button
-                whileHover={{ scale: 1.03 }}
                 whileTap={buttonTap}
                 disabled={statusUpdating}
                 onClick={handleApprove}
-                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs flex items-center gap-1.5 transition-colors"
+                className="btn-row-ok h-9"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>Approve Seller</span>
@@ -307,10 +293,9 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
 
             {seller.sellerStatus !== 'blocked' && (
               <motion.button
-                whileHover={{ scale: 1.03 }}
                 whileTap={buttonTap}
                 onClick={() => askBlock(seller)}
-                className="px-3.5 py-2 rounded-xl border border-rose-300 text-rose-700 hover:bg-rose-50 font-bold text-xs shadow-2xs flex items-center gap-1.5 transition-colors"
+                className="btn-row-stop h-9"
               >
                 <XCircle className="w-3.5 h-3.5" />
                 <span>Block Seller</span>
@@ -319,10 +304,9 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
 
             {seller.sellerStatus === 'blocked' && (
               <motion.button
-                whileHover={{ scale: 1.03 }}
                 whileTap={buttonTap}
                 onClick={() => askUnblock(seller)}
-                className="px-3.5 py-2 rounded-xl border border-amber-300 text-amber-800 hover:bg-amber-50 font-bold text-xs shadow-2xs flex items-center gap-1.5 transition-colors"
+                className="btn-row h-9"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>Unblock Seller</span>
@@ -332,7 +316,7 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
             <Link
               to={`/seller/${seller._id}`}
               target="_blank"
-              className="px-3.5 py-2 rounded-xl border border-bakery-300 text-chocolate hover:bg-bakery-100 font-semibold text-xs flex items-center gap-1.5 shadow-2xs transition-colors"
+              className="btn-row h-9"
             >
               <span>Public Store</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -369,7 +353,7 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
           <div className="flex items-center justify-between p-2.5 rounded-lg bg-bakery-50/70 border border-bakery-200/60">
             <div className="flex items-center gap-2 text-bakery-700 overflow-hidden">
               <Phone className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-              <span className="truncate">{seller.phone || 'No phone provided'}</span>
+              <span className="truncate">{seller.phone || 'No phone added'}</span>
             </div>
             {seller.phone && (
               <button
@@ -385,7 +369,7 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
           <div className="flex items-center gap-2 p-2.5 rounded-lg bg-bakery-50/70 border border-bakery-200/60 col-span-1 sm:col-span-2">
             <MapPin className="w-3.5 h-3.5 text-amber-600 shrink-0" />
             <span className="text-bakery-700 truncate">
-              {seller.address || 'No business address provided'}
+              {seller.address || 'No address added'}
             </span>
           </div>
         </div>
@@ -393,7 +377,7 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
         {/* Bio / About */}
         {seller.bio && (
           <div className="mt-3 text-xs bg-amber-50/50 p-3 rounded-lg border border-amber-200/60 text-chocolate">
-            <span className="font-bold text-amber-900 block mb-0.5">About the Baker:</span>
+            <span className="font-bold text-amber-900 block mb-0.5">About</span>
             <p className="text-bakery-700 leading-relaxed">{seller.bio}</p>
           </div>
         )}
@@ -402,19 +386,19 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
       {/* ── 2. Performance & Metric Cards ── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Total Sales */}
-        <div className="card-bakery p-4 space-y-1 border-l-4 border-l-amber-600 shadow-warm">
+        <div className="card-bakery p-4 space-y-1">
           <div className="flex items-center justify-between text-bakery-500">
-            <span className="text-xs font-semibold">Total Revenue</span>
+            <span className="text-xs font-semibold">Total Sales</span>
             <DollarSign className="w-4 h-4 text-amber-600" />
           </div>
           <div className="text-xl sm:text-2xl font-serif font-bold text-chocolate">
-            PKR {metrics.totalSales?.toLocaleString() || '0'}
+            Rs. {metrics.totalSales?.toLocaleString() || '0'}
           </div>
           <p className="text-[11px] text-bakery-500 font-medium">Completed orders</p>
         </div>
 
         {/* Total Orders */}
-        <div className="card-bakery p-4 space-y-1 border-l-4 border-l-sky-600 shadow-warm">
+        <div className="card-bakery p-4 space-y-1">
           <div className="flex items-center justify-between text-bakery-500">
             <span className="text-xs font-semibold">Total Orders</span>
             <ShoppingBag className="w-4 h-4 text-sky-600" />
@@ -428,9 +412,9 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
         </div>
 
         {/* Total Listings */}
-        <div className="card-bakery p-4 space-y-1 border-l-4 border-l-emerald-600 shadow-warm">
+        <div className="card-bakery p-4 space-y-1">
           <div className="flex items-center justify-between text-bakery-500">
-            <span className="text-xs font-semibold">Total Listings</span>
+            <span className="text-xs font-semibold">Items</span>
             <Cake className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-xl sm:text-2xl font-serif font-bold text-chocolate">
@@ -444,24 +428,24 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
       </div>
 
       {/* ── 3. Navigation Tabs ── */}
-      <div className="flex items-center gap-2 border-b border-bakery-200">
+      <div className="flex items-center gap-1 border-b border-bakery-200 overflow-x-auto">
         <button
           onClick={() => setActiveTab('inventory')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all ${
+          className={`flex items-center gap-2 px-3 sm:px-4 py-3 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${
             activeTab === 'inventory'
-              ? 'border-amber-600 text-chocolate'
+              ? 'border-[#1C2B5E] text-chocolate'
               : 'border-transparent text-bakery-500 hover:text-bakery-800'
           }`}
         >
           <Cake className="w-4 h-4" />
-          <span>Cake Listings ({items.length})</span>
+          <span>Items ({items.length})</span>
         </button>
 
         <button
           onClick={() => setActiveTab('orders')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all ${
+          className={`flex items-center gap-2 px-3 sm:px-4 py-3 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${
             activeTab === 'orders'
-              ? 'border-amber-600 text-chocolate'
+              ? 'border-[#1C2B5E] text-chocolate'
               : 'border-transparent text-bakery-500 hover:text-bakery-800'
           }`}
         >
@@ -471,14 +455,14 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
 
         <button
           onClick={() => setActiveTab('account')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all ${
+          className={`flex items-center gap-2 px-3 sm:px-4 py-3 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${
             activeTab === 'account'
-              ? 'border-amber-600 text-chocolate'
+              ? 'border-[#1C2B5E] text-chocolate'
               : 'border-transparent text-bakery-500 hover:text-bakery-800'
           }`}
         >
           <FileText className="w-4 h-4" />
-          <span>Account Details</span>
+          <span>Account</span>
         </button>
       </div>
 
@@ -487,21 +471,21 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
         <div className="space-y-4">
           {/* Search & Filter Toolbar */}
           <div className="card-bakery p-4 space-y-3 bg-white">
-            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
               {/* Search input */}
-              <div className="relative flex-1">
+              <div className="relative col-span-2">
                 <Search className="w-4 h-4 text-bakery-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search cakes by title or keyword..."
+                  placeholder="Search items"
                   className="input-bakery pl-9 text-xs py-2 w-full"
                 />
               </div>
 
               {/* Status & Availability Filters */}
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="contents">
                 {/* Availability Filter */}
                 <select
                   value={availabilityFilter}
@@ -555,9 +539,9 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
             </div>
 
             {/* Quick summary line */}
-            <div className="flex items-center justify-between text-xs text-bakery-500 pt-2 border-t border-bakery-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-bakery-600">
               <span>
-                Showing <b>{filteredItems.length}</b> of <b>{items.length}</b> listings
+                Showing <b>{filteredItems.length}</b> of <b>{items.length}</b> items
               </span>
               <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1.5">
@@ -577,11 +561,11 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
           {filteredItems.length === 0 ? (
             <div className="card-bakery p-12 text-center text-bakery-500 space-y-2">
               <Cake className="w-10 h-10 text-bakery-300 mx-auto" />
-              <h4 className="font-serif font-bold text-chocolate text-base">No Listings Found</h4>
-              <p className="text-xs">No items matched the selected filters.</p>
+              <h4 className="font-serif font-bold text-chocolate text-base">No Items Found</h4>
+              <p className="text-xs">No items match these filters.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredItems.map((item) => {
                 const isToggling = togglingItemId === item._id;
                 const isOutOfStock = item.stock === 0;
@@ -594,7 +578,7 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
                     variants={staggerItem}
                     initial="hidden"
                     animate="visible"
-                    className={`card-bakery overflow-hidden flex flex-col justify-between border transition-all duration-200 ${
+                    className={`card-bakery overflow-hidden flex flex-col justify-between border transition-colors duration-200 ${
                       item.isAvailable ? 'border-bakery-200 shadow-warm' : 'border-dashed border-slate-300 opacity-90 bg-slate-50/50'
                     }`}
                   >
@@ -604,7 +588,7 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
                         <img
                           src={coverImage}
                           alt={item.title}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          className="w-full h-full object-cover "
                           loading="lazy"
                           onError={(e) => {
                             e.target.onerror = null;
@@ -616,12 +600,12 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
                         <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
                           {/* Availability status badge */}
                           {item.isAvailable ? (
-                            <span className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-600/90 backdrop-blur-xs text-white shadow-xs flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                            <span className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-600/90 text-white shadow-xs flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-white"></span>
                               <span>Active</span>
                             </span>
                           ) : (
-                            <span className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-800/85 backdrop-blur-xs text-white shadow-xs flex items-center gap-1">
+                            <span className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-800/85 text-white shadow-xs flex items-center gap-1">
                               <Power className="w-3 h-3 text-slate-300" />
                               <span>Paused</span>
                             </span>
@@ -629,15 +613,15 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
 
                           {/* Stock status badge */}
                           {isOutOfStock ? (
-                            <span className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-rose-600/90 backdrop-blur-xs text-white shadow-xs">
+                            <span className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-rose-600/90 text-white shadow-xs">
                               Out of Stock
                             </span>
                           ) : isLowStock ? (
-                            <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/95 backdrop-blur-xs text-white shadow-xs">
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/95 text-white shadow-xs">
                               Only {item.stock} left
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-white/90 backdrop-blur-xs text-bakery-800 shadow-2xs">
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-white/90 text-bakery-800 shadow-2xs">
                               {item.stock} in stock
                             </span>
                           )}
@@ -646,12 +630,12 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
                         {/* Dietary Pill Bottom Left */}
                         <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5">
                           {item.isEggless && (
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-700/85 backdrop-blur-xs text-white shadow-2xs">
-                              🌿 100% Eggless
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-700/85 text-white shadow-2xs">
+                              Eggless
                             </span>
                           )}
                           {item.images?.length > 1 && (
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/60 backdrop-blur-xs text-white">
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-black/60 text-white">
                               +{item.images.length - 1} photos
                             </span>
                           )}
@@ -662,10 +646,10 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
                       <div className="p-4 space-y-2">
                         {/* Category & Prep Time */}
                         <div className="flex items-center justify-between text-[11px] text-bakery-500">
-                          <span className="font-semibold text-amber-700 uppercase tracking-wider">
+                          <span className="font-semibold text-amber-700">
                             {item.category?.name || 'Bakery Item'}
                           </span>
-                          <span>⏱️ {item.preparationTimeHours || 24}h notice</span>
+                          <span>⏱️ {item.preparationTimeHours || 24}h prep</span>
                         </div>
 
                         {/* Title */}
@@ -681,9 +665,9 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
                         {/* Price & ID */}
                         <div className="pt-2 flex items-baseline justify-between border-t border-bakery-100">
                           <div className="font-serif font-bold text-lg text-chocolate">
-                            PKR {item.price?.toLocaleString()}
+                            Rs. {item.price?.toLocaleString()}
                           </div>
-                          <span className="text-[10px] font-mono text-bakery-400">
+                          <span className="text-[11px] font-mono text-bakery-400">
                             ID: {item._id.slice(-6)}
                           </span>
                         </div>
@@ -703,7 +687,6 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
 
                       {/* Admin Toggle Availability Button */}
                       <motion.button
-                        whileHover={{ scale: 1.03 }}
                         whileTap={buttonTap}
                         disabled={isToggling}
                         onClick={() => handleToggleItemAvailability(item._id, item.isAvailable)}
@@ -718,12 +701,12 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
                         ) : item.isAvailable ? (
                           <>
                             <Power className="w-3.5 h-3.5 text-rose-600" />
-                            <span>Pause Listing</span>
+                            <span>Pause</span>
                           </>
                         ) : (
                           <>
                             <CheckCircle2 className="w-3.5 h-3.5 text-white" />
-                            <span>Activate Listing</span>
+                            <span>Activate</span>
                           </>
                         )}
                       </motion.button>
@@ -746,11 +729,11 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
                   Order History
                 </h4>
                 <p className="text-xs text-bakery-500">
-                  All customer orders placed with {seller.bakeryName || seller.name}
+                  Orders placed with {seller.bakeryName || seller.name}
                 </p>
               </div>
               <div className="text-xs font-bold text-chocolate px-3 py-1 rounded-full bg-white border border-bakery-200">
-                Total Revenue: PKR {metrics.totalSales?.toLocaleString() || '0'}
+                Total sales: Rs. {metrics.totalSales?.toLocaleString() || '0'}
               </div>
             </div>
 
@@ -759,14 +742,14 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
                 <ShoppingBag className="w-10 h-10 text-bakery-300 mx-auto" />
                 <h5 className="font-serif font-bold text-chocolate text-base">No Orders Found</h5>
                 <p className="text-xs max-w-sm mx-auto">
-                  This seller has not received any customer orders yet.
+                  This seller has no orders yet.
                 </p>
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="table-stack w-full text-left text-xs">
                   <thead>
-                    <tr className="bg-bakery-50 border-b border-bakery-200 text-bakery-600 uppercase text-[10px] tracking-wider font-bold">
+                    <tr className="bg-bakery-50 border-b border-bakery-200 text-bakery-600 text-[11px] font-bold">
                       <th className="py-3 px-4">Order & Date</th>
                       <th className="py-3 px-4">Customer</th>
                       <th className="py-3 px-4">Items</th>
@@ -780,7 +763,7 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
                         <td className="py-3 px-4">
                           <div className="font-mono font-bold text-chocolate">#{order._id.slice(-6)}</div>
                           <div className="text-bakery-500 text-[11px]">
-                            {new Date(order.createdAt).toLocaleDateString()}
+                            {shortDate(order.createdAt)}
                           </div>
                         </td>
 
@@ -800,7 +783,7 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
                         </td>
 
                         <td className="py-3 px-4 font-bold text-chocolate">
-                          PKR {order.totalAmount?.toLocaleString()}
+                          Rs. {order.totalAmount?.toLocaleString()}
                         </td>
 
                         <td className="py-3 px-4">
@@ -833,56 +816,56 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
         <div className="card-bakery p-6 space-y-6">
           <div>
             <h4 className="font-serif font-bold text-chocolate text-base">
-              Account Details
+              Account
             </h4>
             <p className="text-xs text-bakery-500">
-              Overview of seller registration and profile information.
+              Sign-up and profile details.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <div className="p-3.5 rounded-xl bg-bakery-50/70 border border-bakery-200/70 space-y-1">
-              <span className="text-bakery-400 font-semibold uppercase tracking-wider text-[10px]">Account ID</span>
+              <span className="text-bakery-400 font-semibold text-[11px]">Account ID</span>
               <div className="font-mono text-chocolate font-bold select-all">{seller._id}</div>
             </div>
 
             <div className="p-3.5 rounded-xl bg-bakery-50/70 border border-bakery-200/70 space-y-1">
-              <span className="text-bakery-400 font-semibold uppercase tracking-wider text-[10px]">Account Type</span>
+              <span className="text-bakery-400 font-semibold text-[11px]">Account Type</span>
               <div className="font-bold text-chocolate capitalize">{seller.role}</div>
             </div>
 
             <div className="p-3.5 rounded-xl bg-bakery-50/70 border border-bakery-200/70 space-y-1">
-              <span className="text-bakery-400 font-semibold uppercase tracking-wider text-[10px]">Approval Status</span>
+              <span className="text-bakery-400 font-semibold text-[11px]">Approval Status</span>
               <div className="font-bold text-chocolate capitalize">{seller.sellerStatus}</div>
             </div>
 
             <div className="p-3.5 rounded-xl bg-bakery-50/70 border border-bakery-200/70 space-y-1">
-              <span className="text-bakery-400 font-semibold uppercase tracking-wider text-[10px]">Email Status</span>
-              <div className="font-bold text-chocolate">{seller.isVerified ? 'Verified' : 'Pending Verification'}</div>
+              <span className="text-bakery-400 font-semibold text-[11px]">Email Status</span>
+              <div className="font-bold text-chocolate">{seller.isVerified ? 'Verified' : 'Not verified yet'}</div>
             </div>
 
             <div className="p-3.5 rounded-xl bg-bakery-50/70 border border-bakery-200/70 space-y-1">
-              <span className="text-bakery-400 font-semibold uppercase tracking-wider text-[10px]">Registration Date</span>
+              <span className="text-bakery-400 font-semibold text-[11px]">Registration Date</span>
               <div className="font-bold text-chocolate">{new Date(seller.createdAt).toLocaleString()}</div>
             </div>
 
             <div className="p-3.5 rounded-xl bg-bakery-50/70 border border-bakery-200/70 space-y-1">
-              <span className="text-bakery-400 font-semibold uppercase tracking-wider text-[10px]">Last Updated</span>
+              <span className="text-bakery-400 font-semibold text-[11px]">Last Updated</span>
               <div className="font-bold text-chocolate">{new Date(seller.updatedAt).toLocaleString()}</div>
             </div>
 
             <div className="p-3.5 rounded-xl bg-bakery-50/70 border border-bakery-200/70 space-y-1">
-              <span className="text-bakery-400 font-semibold uppercase tracking-wider text-[10px]">Business Address</span>
-              <div className="font-bold text-chocolate">{seller.address || 'None provided'}</div>
+              <span className="text-bakery-400 font-semibold text-[11px]">Address</span>
+              <div className="font-bold text-chocolate">{seller.address || 'Not added'}</div>
             </div>
 
             <div className="p-3.5 rounded-xl bg-bakery-50/70 border border-bakery-200/70 space-y-1">
-              <span className="text-bakery-400 font-semibold uppercase tracking-wider text-[10px]">Bakery Categories</span>
-              <div className="font-bold text-chocolate">{seller.bakeryCategories?.join(', ') || 'None provided'}</div>
+              <span className="text-bakery-400 font-semibold text-[11px]">Bakery Categories</span>
+              <div className="font-bold text-chocolate">{seller.bakeryCategories?.join(', ') || 'Not added'}</div>
             </div>
 
             <div className="p-3.5 rounded-xl bg-bakery-50/70 border border-bakery-200/70 space-y-1">
-              <span className="text-bakery-400 font-semibold uppercase tracking-wider text-[10px]">Preferred Language</span>
+              <span className="text-bakery-400 font-semibold text-[11px]">Preferred Language</span>
               <div className="font-bold text-chocolate">{seller.preferredLanguage || 'English'}</div>
             </div>
           </div>

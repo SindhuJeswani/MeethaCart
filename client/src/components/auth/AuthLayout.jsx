@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ShieldCheck, CheckCircle2, Sparkles } from 'lucide-react';
+import { ShieldCheck, CheckCircle2 } from 'lucide-react';
 import Logo from '../common/Logo';
 import Container from '../common/Container';
 import {
@@ -13,14 +13,11 @@ import {
   EASING
 } from '../../animations/motion';
 
-/**
- * Handcrafted Auth Page Split Layout:
- * Bespoke diffused layered depth, generous breathable padding, and warm artisanal aesthetics
- */
+/** Sign-in and sign-up pages: short introduction on the left, form on the right */
 const AuthLayout = ({
   headline,
   benefits = [],
-  footerNote = 'Secure Email OTP Verification',
+  footerNote = 'We check every email with a code',
   formTitle,
   formSubtitle,
   footerLinkText,
@@ -31,38 +28,27 @@ const AuthLayout = ({
   return (
     <section className="w-full flex-1 flex flex-col justify-center py-8 lg:py-12 lg:min-h-[calc(100dvh-64px-49px)]">
       <Container className="h-full flex flex-col justify-center">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-14 items-center w-full max-w-5xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch w-full">
 
           {/* ── LEFT INFO PANEL (Desktop only, rich artisan presentation) ── */}
           <motion.div
             variants={slideInLeft}
             initial="hidden"
             animate="visible"
-            className="hidden lg:flex lg:self-start lg:sticky lg:top-28 flex-col justify-between p-10 lg:p-12 text-white relative overflow-hidden rounded-3xl border border-amber-950/20 shadow-[0_24px_50px_-12px_rgba(38,21,7,0.35)] min-h-[540px]"
-            style={{
-              background: 'linear-gradient(145deg, #4A2C1A 0%, #361E10 50%, #241306 100%)'
-            }}
+            className="hidden lg:flex flex-col justify-between p-10 bg-chocolate text-white rounded-2xl min-h-[520px]"
           >
-            {/* Ambient Background Warm Glow */}
-            <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-caramel/20 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-strawberry/15 blur-3xl" />
-
-            {/* Top: Brand Logo & Verified Pill */}
+            {/* Top: logo */}
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: TIMING.normal, ease: EASING.out }}
-              className="relative z-10 flex items-center justify-between"
+              className="flex items-center"
             >
               <Logo variant="light" size="md" />
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white/10 backdrop-blur-md border border-white/15 text-amber-200">
-                <Sparkles className="w-3 h-3 text-caramel-light" />
-                <span>Artisan Marketplace</span>
-              </div>
             </motion.div>
 
             {/* Middle: Headline & Benefits */}
-            <div className="my-auto py-8 space-y-6 relative z-10">
+            <div className="my-auto py-8 space-y-6">
               <motion.h2
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -94,20 +80,17 @@ const AuthLayout = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.35, duration: TIMING.normal }}
-              className="pt-6 border-t border-white/10 text-xs text-white/70 flex items-center justify-between relative z-10"
+              className="pt-6 border-t border-white/10 text-sm text-white/80"
             >
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-caramel-light shrink-0" />
                 <span className="font-medium">{footerNote}</span>
               </div>
-              <span className="text-white/45 text-[11px] uppercase tracking-wider font-semibold">
-                Verified Bakes
-              </span>
             </motion.div>
           </motion.div>
 
           {/* ── RIGHT FORM PANEL (Floating bespoke card) ── */}
-          <div className="flex flex-col justify-center w-full">
+          <div className="flex flex-col justify-center w-full min-w-0">
 
             {/* Mobile Header (Hidden on Desktop) */}
             <motion.div
@@ -118,7 +101,7 @@ const AuthLayout = ({
               <div className="flex justify-center mb-3">
                 <Logo variant="dark" size="sm" />
               </div>
-              <h1 className="text-2xl font-serif font-bold text-chocolate tracking-tight">
+              <h1 className="page-title">
                 {formTitle}
               </h1>
               {formSubtitle && (
@@ -131,9 +114,9 @@ const AuthLayout = ({
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: TIMING.normal, ease: EASING.out }}
-              className="hidden lg:block mb-6 px-1"
+              className="hidden lg:block mb-5"
             >
-              <h1 className="text-2xl lg:text-3xl font-serif font-bold text-chocolate tracking-tight">
+              <h1 className="page-title">
                 {formTitle}
               </h1>
               {formSubtitle && (
@@ -146,7 +129,7 @@ const AuthLayout = ({
               variants={fadeUp}
               initial="hidden"
               animate="visible"
-              className="bg-white/95 backdrop-blur-md rounded-3xl border border-amber-950/[0.06] p-7 sm:p-9 lg:p-10 shadow-[0_20px_60px_-15px_rgba(74,44,26,0.08),0_8px_24px_-4px_rgba(74,44,26,0.03)]"
+              className="card-bakery p-5 sm:p-8"
             >
               {children}
             </motion.div>
@@ -162,7 +145,7 @@ const AuthLayout = ({
                 <span>{footerLinkText} </span>
                 <Link
                   to={footerLinkTo}
-                  className="font-bold text-caramel hover:text-caramel-dark transition-colors inline-block hover:scale-[1.02] underline underline-offset-4"
+                  className="font-bold text-caramel hover:text-caramel-dark transition-colors inline-block underline underline-offset-4"
                 >
                   {footerLinkAction}
                 </Link>
