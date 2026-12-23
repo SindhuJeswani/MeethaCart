@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { useSettings } from '../../context/SettingsContext';
 import AdminSidebar from '../../components/admin/AdminSidebar';
 import { Settings, Save } from 'lucide-react';
 
 const AdminSettings = () => {
   const toast = useToast();
+  const { refreshSettings } = useSettings();
   const [defaultBiddingDays, setDefaultBiddingDays] = useState(7);
   const [demoWalletMaxTopup, setDemoWalletMaxTopup] = useState(100000);
   const [allowGuestBrowsing, setAllowGuestBrowsing] = useState(true);
@@ -37,6 +39,7 @@ const AdminSettings = () => {
       });
       if (res.data?.success) {
         toast.success('System settings saved.');
+        refreshSettings();
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Server error. Changes were not saved.');

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import api from '../../services/api';
+import { imageUrl } from '../../utils/imageUrl';
 import ItemCard from '../../components/items/ItemCard';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -143,7 +144,11 @@ const SellerPublicProfile = () => {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-2xl bg-caramel/20 text-caramel-light font-serif font-bold text-2xl flex items-center justify-center border border-caramel/40 shadow-xs">
-              {seller.bakeryName?.charAt(0) || seller.name?.charAt(0) || 'B'}
+              {seller.avatar ? (
+                <img src={imageUrl(seller.avatar)} alt="" className="w-full h-full rounded-2xl object-cover" />
+              ) : (
+                seller.bakeryName?.charAt(0) || seller.name?.charAt(0) || 'B'
+              )}
             </div>
             <div>
               <div className="flex items-center gap-2 mb-1">
@@ -185,7 +190,7 @@ const SellerPublicProfile = () => {
                 }`}
               >
                 {isFollowing ? <UserCheck className="w-3.5 h-3.5" /> : <UserPlus className="w-3.5 h-3.5" />}
-                <span>{isFollowing ? 'Following' : 'Follow Baker'}</span>
+                <span>{isFollowing ? 'Unfollow' : 'Follow'}</span>
               </motion.button>
             )}
             <motion.button
@@ -205,6 +210,9 @@ const SellerPublicProfile = () => {
         <div className="mt-6 pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-white/70">
           <p className="max-w-xl text-xs text-white/80">
             {seller.bio || 'Independent home baker offering homemade cakes, desserts, and bakery items on MeethaCart.'}
+            {seller.bakeryCategories?.length > 0 && (
+              <span className="block mt-1.5 text-white/60">{seller.bakeryCategories.join(', ')}</span>
+            )}
           </p>
           <div className="flex items-center gap-1.5 shrink-0 text-white/60">
             <Calendar className="w-3.5 h-3.5" />

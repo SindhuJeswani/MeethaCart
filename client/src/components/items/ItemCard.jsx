@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { Store, Clock, ShoppingCart, X } from 'lucide-react';
+import { imageUrl } from '../../utils/imageUrl';
 import fallbackImg from '../../assets/fallback-item.jpg';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
@@ -33,14 +34,6 @@ const ItemCard = ({ item }) => {
   const [quantity, setQuantity] = useState(1);
   const [customizationNote, setCustomizationNote] = useState('');
   const [isAdding, setIsAdding] = useState(false);
-
-  const imageUrl = (() => {
-    if (!item?.images || item.images.length === 0) return null;
-    const img = item.images[0];
-    if (img.startsWith('http')) return img;
-    if (img.startsWith('/uploads')) return `http://localhost:5000${img}`;
-    return img;
-  })();
 
   const sellerName = item?.seller?.bakeryName || item?.seller?.name || 'Home Baker';
   const rawCity = item?.seller?.city || item?.seller?.location || item?.seller?.address || '';
@@ -128,7 +121,7 @@ const ItemCard = ({ item }) => {
           <motion.img
             whileHover={{ scale: 1.07 }}
             transition={{ duration: 0.4, ease: EASING.out }}
-            src={imageUrl || fallbackImg}
+            src={imageUrl(item?.images?.[0], fallbackImg)}
             alt={item?.title || 'Bakery item'}
             className="w-full h-full object-cover transition-transform"
             loading="lazy"
@@ -139,11 +132,11 @@ const ItemCard = ({ item }) => {
           />
         </Link>
 
-        {/* Out of stock overlay */}
-        {outOfStock && (
+        {/* Unavailable overlay */}
+        {isUnavailable && (
           <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center">
             <span className="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold text-xs uppercase tracking-wider shadow-sm">
-              Out of stock
+              {outOfStock ? 'Out of stock' : 'Unavailable'}
             </span>
           </div>
         )}

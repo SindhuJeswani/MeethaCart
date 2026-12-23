@@ -38,7 +38,7 @@ const AuthLayout = ({
             variants={slideInLeft}
             initial="hidden"
             animate="visible"
-            className="hidden lg:flex flex-col justify-between p-10 lg:p-12 text-white relative overflow-hidden rounded-3xl border border-amber-950/20 shadow-[0_24px_50px_-12px_rgba(38,21,7,0.35)] min-h-[540px]"
+            className="hidden lg:flex lg:self-start lg:sticky lg:top-28 flex-col justify-between p-10 lg:p-12 text-white relative overflow-hidden rounded-3xl border border-amber-950/20 shadow-[0_24px_50px_-12px_rgba(38,21,7,0.35)] min-h-[540px]"
             style={{
               background: 'linear-gradient(145deg, #4A2C1A 0%, #361E10 50%, #241306 100%)'
             }}

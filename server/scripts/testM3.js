@@ -10,7 +10,7 @@ dotenv.config();
 const signToken = (user) => {
   return jwt.sign(
     { id: user._id, role: user.role },
-    process.env.JWT_SECRET || 'meethacart_jwt_secret',
+    process.env.JWT_SECRET,
     { expiresIn: '1h' }
   );
 };
@@ -25,9 +25,9 @@ const runM3Tests = async () => {
   const baseUrl = 'http://localhost:5000/api';
 
   // Load test actors from seeded database
-  const approvedSellerAyesha = await User.findOne({ email: 'ayesha.baker@meethacart.com' });
-  const approvedSellerTariq = await User.findOne({ email: 'tariq.mithai@meethacart.com' });
-  const pendingSellerZainab = await User.findOne({ email: 'zainab.oven@meethacart.com' });
+  const approvedSellerAyesha = await User.findOne({ email: 'fatima.bakes@meethacart.pk' });
+  const approvedSellerTariq = await User.findOne({ email: 'tariq.mithai@meethacart.pk' });
+  const pendingSellerZainab = await User.findOne({ email: 'bilal.breads@meethacart.pk' });
   const cakeCategory = await Category.findOne({ slug: 'custom-cakes' });
 
   const ayeshaToken = signToken(approvedSellerAyesha);

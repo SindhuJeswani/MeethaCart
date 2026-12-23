@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import http from 'http';
 
 function request(method, path, body) {
@@ -43,11 +44,11 @@ async function testEmailDetection() {
   console.log('2. Typo domain (gmial.com):', t2.status, 'Message:', t2.body.message);
 
   // 3. Non-existent domain (test@thisdomaindoesnotexist12345.com)
-  const t3 = await request('POST', '/api/auth/register', { name: 'Test', email: 'test@thisdomaindoesnotexist12345.com', password: 'Password123!', role: 'buyer' });
+  const t3 = await request('POST', '/api/auth/register', { name: 'Test', email: 'test@thisdomaindoesnotexist12345.com', password: 'Password123!', role: 'buyer', phone: '03001234567', preferredLanguage: 'English', termsAgreed: true });
   console.log('3. Non-existent domain:', t3.status, 'Message:', t3.body.message);
 
   // 4. Disposable domain (test@mailinator.com)
-  const t4 = await request('POST', '/api/auth/register', { name: 'Test', email: 'test@mailinator.com', password: 'Password123!', role: 'buyer' });
+  const t4 = await request('POST', '/api/auth/register', { name: 'Test', email: 'test@mailinator.com', password: 'Password123!', role: 'buyer', phone: '03001234567', preferredLanguage: 'English', termsAgreed: true });
   console.log('4. Disposable domain:', t4.status, 'Message:', t4.body.message);
 
   // 5. Already registered email (sara.ahmed@meethacart.pk)
@@ -56,7 +57,7 @@ async function testEmailDetection() {
 
   // 6. Valid real email (fresh Gmail address)
   const validEmail = `valid.test.${Date.now()}@gmail.com`;
-  const t6 = await request('POST', '/api/auth/register', { name: 'Valid User', email: validEmail, password: 'Password123!', role: 'buyer' });
+  const t6 = await request('POST', '/api/auth/register', { name: 'Valid User', email: validEmail, password: 'Password123!', role: 'buyer', phone: '03001234567', preferredLanguage: 'English', termsAgreed: true });
   console.log('6. Valid real email:', t6.status, 'DevOTP sent:', Boolean(t6.body.devOtp), 'Message:', t6.body.message);
 
 
@@ -76,7 +77,7 @@ async function testEmailDetection() {
   console.log('2c. Forgot pw registered seller:', f3.status, 'DevOTP sent:', Boolean(f3.body.devOtp));
 
   // 2d. Registered admin
-  const f4 = await request('POST', '/api/auth/forgot-password', { email: 'bcsbs2212326@szabist.pk' });
+  const f4 = await request('POST', '/api/auth/forgot-password', { email: process.env.ADMIN_EMAIL });
   console.log('2d. Forgot pw registered admin:', f4.status, 'DevOTP sent:', Boolean(f4.body.devOtp));
 
 

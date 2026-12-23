@@ -18,7 +18,7 @@ import {
 const VerifyOtp = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { verifySignupOtp, verifyLoginOtp, resendOtp, pendingAuth } = useAuth();
+  const { verifySignupOtp, resendOtp, pendingAuth } = useAuth();
 
   const email = location.state?.email || pendingAuth?.email || '';
   const purpose = location.state?.purpose || pendingAuth?.purpose || 'signup_verification';
@@ -129,12 +129,8 @@ const VerifyOtp = () => {
 
     try {
       setIsSubmitting(true);
-      let res;
-
       if (purpose === 'signup_verification') {
-        res = await verifySignupOtp(email, cleanOtp);
-      } else if (purpose === 'login_2fa') {
-        res = await verifyLoginOtp(email, cleanOtp);
+        await verifySignupOtp(email, cleanOtp);
       } else if (purpose === 'password_reset') {
         navigate('/reset-password', {
           state: { email, otp: cleanOtp }
@@ -145,16 +141,7 @@ const VerifyOtp = () => {
       setIsSuccess(true);
       setSuccessMsg('Verification successful! Redirecting...');
 
-      const userRole = res?.user?.role;
-      setTimeout(() => {
-        if (userRole === 'admin') {
-          navigate('/admin/dashboard', { replace: true });
-        } else if (userRole === 'seller') {
-          navigate('/seller/dashboard', { replace: true });
-        } else {
-          navigate('/buyer/dashboard', { replace: true });
-        }
-      }, 950);
+      setTimeout(() => navigate('/complete-profile', { replace: true }), 950);
     } catch (err) {
       setError(err.message || 'OTP verification failed.');
       triggerShake();
@@ -313,7 +300,7 @@ const VerifyOtp = () => {
               Verified Successfully!
             </h3>
             <p className="text-xs text-bakery-600">
-              Taking you to your dashboard now...
+              One last step to finish your account...
             </p>
           </motion.div>
         ) : (

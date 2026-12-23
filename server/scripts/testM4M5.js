@@ -18,7 +18,7 @@ const BASE_URL = 'http://localhost:5000/api';
 const signToken = (user) => {
   return jwt.sign(
     { id: user._id, role: user.role },
-    process.env.JWT_SECRET || 'meethacart_super_secret_jwt_key_fyp_2026_secured',
+    process.env.JWT_SECRET,
     { expiresIn: '7d' }
   );
 };

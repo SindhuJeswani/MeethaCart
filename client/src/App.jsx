@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { CartProvider } from './context/CartContext';
+import { SettingsProvider } from './context/SettingsContext';
 import { FEATURES } from './config/features';
 
 // Clean up any legacy language and theme preferences from localStorage
@@ -23,6 +24,7 @@ if (typeof window !== 'undefined' && window.localStorage) {
 import Navbar from './components/common/Navbar';
 import Footer from './components/common/Footer';
 import ProtectedRoute from './components/guards/ProtectedRoute';
+import BrowseGate from './components/guards/BrowseGate';
 import SplashScreen from './components/common/SplashScreen';
 import TopProgressBar from './components/common/TopProgressBar';
 
@@ -32,6 +34,7 @@ import Home from './pages/Home';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import VerifyOtp from './pages/auth/VerifyOtp';
+import CompleteProfile from './pages/auth/CompleteProfile';
 import ForgotPassword from './pages/auth/ForgotPassword';
 import ResetPassword from './pages/auth/ResetPassword';
 import BrowseItems from './pages/buyer/BrowseItems';
@@ -100,14 +103,6 @@ function AppContent() {
   });
 
   const isWelcomePage = location.pathname === '/welcome';
-  const isAuthPage = [
-    '/welcome',
-    '/login',
-    '/register',
-    '/verify-otp',
-    '/forgot-password',
-    '/reset-password'
-  ].includes(location.pathname);
 
   return (
     <>
@@ -132,13 +127,14 @@ function AppContent() {
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
                 <Route path="/verify-otp" element={<VerifyOtp />} />
+                <Route path="/complete-profile" element={<CompleteProfile />} />
                 <Route path="/forgot-password" element={<ForgotPassword />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/terms" element={<LegalPage type="terms" />} />
                 <Route path="/privacy" element={<LegalPage type="privacy" />} />
-                <Route path="/seller/:id" element={<SellerPublicProfile />} />
-                <Route path="/items" element={<BrowseItems />} />
-                <Route path="/items/:id" element={<ItemDetails />} />
+                <Route path="/seller/:id" element={<BrowseGate><SellerPublicProfile /></BrowseGate>} />
+                <Route path="/items" element={<BrowseGate><BrowseItems /></BrowseGate>} />
+                <Route path="/items/:id" element={<BrowseGate><ItemDetails /></BrowseGate>} />
 
                 {/* ── M4/M5 routes are enabled; later milestone routes remain feature-gated ── */}
                 <Route
@@ -366,13 +362,15 @@ function AppContent() {
 function App() {
   return (
     <AuthProvider>
-      <CartProvider>
-        <ToastProvider>
-          <Router>
-            <AppContent />
-          </Router>
-        </ToastProvider>
-      </CartProvider>
+      <SettingsProvider>
+        <CartProvider>
+          <ToastProvider>
+            <Router>
+              <AppContent />
+            </Router>
+          </ToastProvider>
+        </CartProvider>
+      </SettingsProvider>
     </AuthProvider>
   );
 }

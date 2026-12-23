@@ -1,26 +1,17 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Flame,
   Store,
   Sparkles,
   ArrowRight,
   Clock,
-  ShieldCheck,
-  Star
+  ShieldCheck
 } from 'lucide-react';
 import api from '../../services/api';
+import { imageUrl } from '../../utils/imageUrl';
 import fallbackImg from '../../assets/fallback-item.jpg';
 
 const ProductShowcaseCard = ({ item, onInteraction }) => {
-  const imageUrl = (() => {
-    if (!item?.images || item.images.length === 0) return fallbackImg;
-    const img = item.images[0];
-    if (img.startsWith('http')) return img;
-    if (img.startsWith('/uploads')) return `http://localhost:5000${img}`;
-    return img;
-  })();
-
   const sellerName =
     item?.seller?.bakeryName ||
     item?.seller?.name ||
@@ -37,7 +28,6 @@ const ProductShowcaseCard = ({ item, onInteraction }) => {
   })();
 
   const title = item?.title;
-  const originalPrice = Math.round((item?.price || 0) * 1.15);
 
   return (
     <Link
@@ -49,7 +39,7 @@ const ProductShowcaseCard = ({ item, onInteraction }) => {
       {/* Product Image & Badges Container */}
       <div className="relative aspect-[4/3] w-full bg-bakery-100 overflow-hidden">
         <img
-          src={imageUrl}
+          src={imageUrl(item?.images?.[0], fallbackImg)}
           alt={title || 'Delicious Cake'}
           loading="lazy"
           onError={(e) => {
@@ -57,18 +47,6 @@ const ProductShowcaseCard = ({ item, onInteraction }) => {
           }}
           className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-108"
         />
-
-        {/* Top Badges */}
-        <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-1 pointer-events-none">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r from-amber-500 to-rose-500 text-white shadow-xs">
-            <Flame className="w-2.5 h-2.5 fill-current" />
-            <span>Trending</span>
-          </span>
-
-          <span className="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-500 text-white shadow-xs">
-            -15%
-          </span>
-        </div>
 
         {/* Dietary / City Overlay Badge */}
         <div className="absolute bottom-2 left-2 flex flex-wrap items-center gap-1 pointer-events-none">
@@ -107,15 +85,12 @@ const ProductShowcaseCard = ({ item, onInteraction }) => {
           </h4>
         </div>
 
-        {/* Pricing & Rating Area */}
+        {/* Price */}
         <div className="pt-2 border-t border-bakery-100 flex items-end justify-between gap-2">
           <div>
             <div className="flex items-baseline gap-1.5">
               <span className="text-sm sm:text-base font-bold text-chocolate font-serif leading-none">
                 Rs. {Number(item?.price || 0).toLocaleString()}
-              </span>
-              <span className="text-[10px] sm:text-xs text-bakery-400 line-through leading-none">
-                Rs. {originalPrice.toLocaleString()}
               </span>
             </div>
             {item?.preparationTimeHours ? (
@@ -126,11 +101,6 @@ const ProductShowcaseCard = ({ item, onInteraction }) => {
             ) : null}
           </div>
 
-          {/* Micro Rating Flair */}
-          <div className="flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-bold shrink-0">
-            <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-500" />
-            <span>4.9</span>
-          </div>
         </div>
       </div>
     </Link>
@@ -192,15 +162,15 @@ const ProductShowcaseSlider = () => {
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide bg-rose-500 text-white shadow-2xs">
                 <Sparkles className="w-3 h-3" />
-                <span>Trending Showcase</span>
+                <span>Newest Bakes</span>
               </span>
             </div>
 
             <h3 className="text-lg sm:text-2xl font-serif font-bold text-chocolate flex items-center gap-2">
-              <span>Trending Cakes & Treats</span>
+              <span>Fresh from our home bakers</span>
             </h3>
             <p className="text-xs sm:text-sm text-bakery-600">
-              Handcrafted daily by verified home bakers across Pakistan
+              The latest items added by approved home bakers
             </p>
           </div>
 

@@ -59,7 +59,7 @@ const runTests = async () => {
       await otpService.createAndSendOtp(testEmail, 'signup_verification');
       throw new Error('FAILED: Cooldown was bypassed!');
     } catch (err) {
-      if (err.message.includes('seconds before requesting a new OTP')) {
+      if (err.message.includes('Too many requests')) {
         console.log(`✓ Passed: Cooldown enforced successfully. (${err.message})`);
       } else {
         throw err;

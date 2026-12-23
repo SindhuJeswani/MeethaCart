@@ -21,6 +21,7 @@ import {
   X
 } from 'lucide-react';
 import { buttonTap, TIMING, EASING } from '../../animations/motion';
+import { imageUrl } from '../../utils/imageUrl';
 import fallbackImg from '../../assets/fallback-item.jpg';
 
 const CartPage = () => {
@@ -227,10 +228,7 @@ const CartPage = () => {
                   const product = entry.item || {};
                   const isEditing = editingItemId === entry._id;
                   const itemTotal = entry.price * entry.quantity;
-                  const rawImage = product.images && product.images.length > 0 ? product.images[0] : null;
-                  const imageSrc = rawImage
-                    ? (rawImage.startsWith('http') ? rawImage : `http://localhost:5000${rawImage.startsWith('/') ? '' : '/'}${rawImage}`)
-                    : fallbackImg;
+                  const imageSrc = imageUrl(product.images?.[0], fallbackImg);
 
                   return (
                     <motion.div

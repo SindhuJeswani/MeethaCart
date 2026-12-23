@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import jwt from 'jsonwebtoken';
 import { connectDB } from '../config/db.js';
+import { signOnboardingToken } from '../services/tokenService.js';
 import { User } from '../models/User.js';
 import { Category } from '../models/Category.js';
 import { Item } from '../models/Item.js';
@@ -16,7 +17,7 @@ dotenv.config({ path: path.resolve(__dirname, '../.env') });
 const signToken = (user) => {
   return jwt.sign(
     { id: user._id, role: user.role },
-    process.env.JWT_SECRET || 'meethacart_jwt_secret',
+    process.env.JWT_SECRET,
     { expiresIn: '1d' }
   );
 };
@@ -151,17 +152,22 @@ async function runVerification() {
     resDup.status === 400 && (dataDup.message === 'An account with this email already exists. Please sign in.' || dataDup.message === 'Email already registered'),
     `Got: ${dataDup.message}`);
 
-  // 4. Seller signup: Store name is required
-  const resStoreReq = await fetch(`${BASE_URL}/auth/register`, {
+  // 4. Store information (second sign-up step): Store name is required
+  const newSeller = await User.create({
+    name: 'Seller No Store',
+    email: 'seller.nostore@verify.test',
+    password: 'Password123!',
+    role: 'seller',
+    isVerified: true,
+    sellerStatus: 'pending'
+  });
+  const resStoreReq = await fetch(`${BASE_URL}/auth/complete-profile`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      name: 'Seller No Store',
-      email: 'seller.nostore@verify.test',
-      password: 'Password123!',
-      role: 'seller',
-      bakeryName: ''
-    })
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${signOnboardingToken(newSeller)}`
+    },
+    body: JSON.stringify({ bakeryName: '' })
   });
   const dataStoreReq = await resStoreReq.json();
   assert('M1-04: Seller sign up requires store name',

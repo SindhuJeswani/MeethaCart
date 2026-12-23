@@ -388,7 +388,7 @@ const UserList = () => {
                 </div>
               )}
 
-              <form onSubmit={handleConfirmBlock} className="space-y-4">
+              <form onSubmit={handleConfirmBlock} noValidate className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-bakery-800 mb-1">
                     Reason for blocking <span className="text-red-500">*</span>

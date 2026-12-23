@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
+import { imageUrl } from '../../utils/imageUrl';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import {
@@ -486,7 +487,7 @@ const AddEditItem = () => {
                       className="relative w-20 h-20 rounded-xl overflow-hidden border border-bakery-300 group shadow-xs"
                     >
                       <img
-                        src={img.startsWith('/uploads') ? `http://localhost:5000${img}` : img}
+                        src={imageUrl(img)}
                         alt="Existing Preview"
                         className="w-full h-full object-cover"
                       />

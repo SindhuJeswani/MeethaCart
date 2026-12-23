@@ -1,246 +1,158 @@
-# MeethaCart — REST API Documentation (M1, M2, M3)
+# MeethaCart — REST API (FYP-I)
 
-This document provides the complete API contracts, request payloads, response structures, and HTTP status codes for MeethaCart modules M1, M2, and M3.
+Base URL: `http://localhost:5000/api`. Requirement numbers refer to `MeethaCart_SRS_FINAL.pdf`.
 
-Base URL: `http://localhost:5000/api`
+**Conventions**
 
----
-
-## 1. Authentication & Profile APIs (M1)
-
-### 1.1 `POST /auth/register`
-Register a new Buyer or Seller. Sends a 6-digit OTP to the registered email.
-* **Access**: Public
-* **Request Body**:
-  ```json
-  {
-    "name": "Ayesha Khan",
-    "email": "ayesha@example.com",
-    "password": "Password123!",
-    "role": "seller", // "buyer" | "seller"
-    "preferredLanguage": "en", // "en" | "ur"
-    "bakeryName": "Ayesha's Sweet Delights", // required if role=seller
-    "phone": "03001234567"
-  }
-  ```
-* **Success Response (201 Created)**:
-  ```json
-  {
-    "success": true,
-    "message": "Registration initiated. 6-digit verification OTP sent to your email.",
-    "email": "ayesha@example.com",
-    "cooldownSeconds": 60
-  }
-  ```
-
-### 1.2 `POST /auth/verify-otp`
-Verifies signup OTP and activates account (`isVerified = true`).
-* **Access**: Public
-* **Request Body**:
-  ```json
-  {
-    "email": "ayesha@example.com",
-    "otp": "482910",
-    "purpose": "signup_verification"
-  }
-  ```
-* **Success Response (200 OK)**:
-  ```json
-  {
-    "success": true,
-    "message": "Account verified successfully.",
-    "token": "eyJhbGciOiJIUzI1NiIsIn...",
-    "user": {
-      "id": "673...",
-      "name": "Ayesha Khan",
-      "email": "ayesha@example.com",
-      "role": "seller",
-      "isVerified": true,
-      "sellerStatus": "pending",
-      "preferredLanguage": "en"
-    }
-  }
-  ```
-
-### 1.3 `POST /auth/login`
-Step 1 of 2FA login. Verifies email & password, then sends fresh 6-digit OTP.
-* **Access**: Public
-* **Request Body**:
-  ```json
-  {
-    "email": "ayesha@example.com",
-    "password": "Password123!"
-  }
-  ```
-* **Success Response (200 OK)**:
-  ```json
-  {
-    "success": true,
-    "message": "Credentials verified. 6-digit login OTP sent to your email.",
-    "email": "ayesha@example.com",
-    "cooldownSeconds": 60
-  }
-  ```
-
-### 1.4 `POST /auth/verify-login-otp`
-Step 2 of 2FA login. Verifies OTP and issues the session JWT token.
-* **Access**: Public
-* **Request Body**:
-  ```json
-  {
-    "email": "ayesha@example.com",
-    "otp": "839102"
-  }
-  ```
-* **Success Response (200 OK)**:
-  ```json
-  {
-    "success": true,
-    "token": "eyJhbGciOiJIUzI1NiIsIn...",
-    "user": {
-      "id": "673...",
-      "name": "Ayesha Khan",
-      "email": "ayesha@example.com",
-      "role": "seller",
-      "isVerified": true,
-      "sellerStatus": "pending",
-      "preferredLanguage": "en"
-    }
-  }
-  ```
-
-### 1.5 `POST /auth/resend-otp`
-Resends OTP subject to a 60-second cooldown and hourly limit (max 5 per hour).
-* **Access**: Public
-* **Request Body**:
-  ```json
-  {
-    "email": "ayesha@example.com",
-    "purpose": "signup_verification" // or "login_2fa" or "password_reset"
-  }
-  ```
-* **Success Response (200 OK)**:
-  ```json
-  {
-    "success": true,
-    "message": "New OTP dispatched to email.",
-    "cooldownSeconds": 60
-  }
-  ```
-
-### 1.6 `POST /auth/forgot-password`
-Generates password recovery OTP.
-* **Access**: Public
-* **Request Body**:
-  ```json
-  {
-    "email": "ayesha@example.com"
-  }
-  ```
-
-### 1.7 `POST /auth/reset-password`
-Verifies OTP and resets user password.
-* **Access**: Public
-* **Request Body**:
-  ```json
-  {
-    "email": "ayesha@example.com",
-    "otp": "192847",
-    "newPassword": "NewSecurePassword456!"
-  }
-  ```
-
-### 1.8 `GET /users/me`
-Fetches authenticated user's profile.
-* **Access**: Protected (`Authorization: Bearer <token>`)
-
-### 1.9 `PUT /users/profile`
-Updates user profile info, address, phone, bio, preferred language.
-* **Access**: Protected (`Authorization: Bearer <token>`)
-
-### 1.10 `GET /users/seller/:id`
-Public profile of a baker showing bakery name, bio, and active bakery items.
-* **Access**: Public
+- Every reply is JSON with `success` (true/false) and, on failure, a `message` that can be shown to the user.
+- Signed-in calls send `Authorization: Bearer <token>`.
+- `400` invalid input · `401` not signed in or session expired · `403` not allowed (wrong role, blocked, awaiting approval) · `404` not found · `500` server error.
+- Blocked, pending and rejected accounts are refused on every request, not only at sign-in.
+- *Guest\** means no sign-in is needed while the admin setting **Allow guest browsing** is on.
+- Uploaded pictures: JPG, PNG or WebP, up to 5 MB each.
 
 ---
 
-## 2. Admin Panel APIs (M2)
+## 1. Accounts (4.1–4.3, 4.8)
 
-### 2.1 `GET /admin/metrics`
-Platform KPIs: total users, approved sellers, pending sellers, total bakery items.
-* **Access**: Protected (`Role: admin`)
+| Method and path | Who | What it does |
+|---|---|---|
+| `POST /auth/register` | Public | Creates an unverified account and emails a 6-digit code |
+| `POST /auth/verify-otp` | Public | Confirms the code, marks the account verified, returns `onboardingToken` (valid 1 hour, **not** a session) |
+| `POST /auth/complete-profile` | `onboardingToken` | Second sign-up step (see below) |
+| `POST /auth/login` | Public | Email and password. Returns `token` and `user` |
+| `POST /auth/resend-otp` | Public | `email`, `purpose`: `signup_verification` or `password_reset`. 60-second wait, 5 per hour |
+| `POST /auth/forgot-password` | Public | Emails a reset code |
+| `POST /auth/reset-password` | Public | `email`, `otp`, `newPassword` |
+| `GET /users/me` | Signed in | Own profile |
+| `PUT /users/profile` | Signed in | Name, phone, address, `preferredLanguage`; sellers also store name, description, address, `bakeryCategories`, `logo` (multipart) |
 
-### 2.2 `GET /admin/sellers`
-List all sellers with optional query `?status=pending|approved|blocked`.
-* **Access**: Protected (`Role: admin`)
+**Register body**
 
-### 2.3 `PATCH /admin/sellers/:id/status`
-Approve or block a seller.
-* **Access**: Protected (`Role: admin`)
-* **Request Body**:
-  ```json
-  {
-    "status": "approved" // "approved" | "blocked" | "pending"
-  }
-  ```
+```json
+{
+  "name": "Ayesha Khan",
+  "email": "ayesha@example.com",
+  "phone": "03001234567",
+  "password": "at least 8 characters",
+  "confirmPassword": "same again",
+  "role": "seller",
+  "preferredLanguage": "Urdu",
+  "termsAgreed": true
+}
+```
 
-### 2.4 `GET /admin/users`
-List all users with pagination and role filter (`?role=buyer&page=1`).
-* **Access**: Protected (`Role: admin`)
+`role` is `buyer` or `seller`; `preferredLanguage` is `English` or `Urdu`.
 
-### 2.5 `POST /categories`
-Create a bakery category.
-* **Access**: Protected (`Role: admin`)
+**Complete profile**
 
-### 2.6 `PUT /categories/:id`
-Update a category name, description, or image.
-* **Access**: Protected (`Role: admin`)
+- Buyer: `address`. The buyer can now sign in.
+- Seller (multipart): `bakeryName`, `bio`, `storeAddress`, `bakeryCategories` (names from `GET /categories`), optional `logo`. The request goes to the admin; the seller can sign in after approval.
 
-### 2.7 `DELETE /categories/:id`
-Delete category (rejects if items are assigned to it).
-* **Access**: Protected (`Role: admin`)
-
-### 2.8 `GET /admin/orders`
-Orders endpoint (returns empty array and structure for M4).
-* **Access**: Protected (`Role: admin`)
+The field `devOtp` appears in replies only when `EMAIL_MODE=dev`, where no email is sent. With real email the code is only in the inbox.
 
 ---
 
-## 3. Bakery Items & Catalog APIs (M3)
+## 2. Categories, items and stores (4.9–4.12)
 
-### 3.1 `GET /categories`
-Public list of all active bakery categories.
-* **Access**: Public
+| Method and path | Who | What it does |
+|---|---|---|
+| `GET /categories` | Public | Active categories |
+| `GET /items` | Guest\* | Approved items of approved sellers. Filters below |
+| `GET /items/:id` | Guest\* | One item |
+| `GET /items/seller/my-items` | Seller | Own items in every state |
+| `POST /items` | Approved seller | New item (multipart, `images`). Starts as `Pending` |
+| `PUT /items/:id` | Owner | Edit. The item goes back to `Pending` until the admin accepts it |
+| `PATCH /items/:id/availability` | Owner | Pause or resume sales, without a new review |
+| `DELETE /items/:id` | Owner | Delete |
+| `GET /users/sellers` | Guest\* | Names of approved sellers, for the seller filter |
+| `GET /users/seller/:id` | Guest\* | Public store page |
 
-### 3.2 `GET /items`
-Browse bakery catalog with multi-criteria filters.
-* **Access**: Public
-* **Query Parameters**:
-  * `search`: Text query matching title or description
-  * `category`: Category ID or slug
-  * `minPrice`: Minimum price in PKR
-  * `maxPrice`: Maximum price in PKR
-  * `seller`: Seller ID
-  * `sort`: `price_asc` | `price_desc` | `newest`
-  * `page`: Page number (default: 1)
-  * `limit`: Results per page (default: 12)
+**Item filters:** `search`, `category` (id or slug), `seller` (id), `minPrice`, `maxPrice`, `isEggless=true`, `availability=all` (also show sold-out and paused items), `sort` (`newest`, `price_asc`, `price_desc`), `page`, `limit`.
 
-### 3.3 `GET /items/:id`
-Public detailed view of a bakery item with seller info.
-* **Access**: Public
+---
 
-### 3.4 `GET /items/seller/my-items`
-List items belonging to the authenticated seller.
-* **Access**: Protected (`Role: seller`)
+## 3. Cart and orders (4.13–4.20)
 
-### 3.5 `POST /items`
-Add a new bakery item with multipart image uploads.
-* **Access**: Protected (`Role: seller` AND `sellerStatus: approved`)
+| Method and path | Who | What it does |
+|---|---|---|
+| `GET /cart` | Buyer | Cart with current prices and availability |
+| `POST /cart/items` | Buyer | `itemId`, `quantity`, optional `selectedSize`, `selectedFlavor`, `customizationNote` |
+| `PUT /cart/items/:id` | Buyer | Change quantity or options |
+| `DELETE /cart/items/:id` · `DELETE /cart` | Buyer | Remove one line · empty the cart |
+| `POST /orders` | Buyer | `deliveryAddress`, `contactNumber`, `note`, `paymentMethod` (`COD` or `Wallet`). One order per seller |
+| `GET /orders/my-orders` | Buyer | Order history |
+| `GET /orders/seller/my-orders` | Seller | Received orders |
+| `GET /orders/:id` | Buyer, seller or admin of that order | Details with status history |
+| `PATCH /orders/:id/accept` | Seller | `Placed` → `Accepted` |
+| `PATCH /orders/:id/reject` | Seller | `reason` required. Stock returns; wallet payments are refunded |
+| `PATCH /orders/:id/status` | Seller | `nextStatus`: `Accepted` → `Preparing` → `Ready` → `Completed`, one step at a time |
 
-### 3.6 `PUT /items/:id`
-Update an item owned by the seller.
-* **Access**: Protected (`Role: seller` AND `sellerStatus: approved`)
+Placing an order is all-or-nothing: if any part fails, stock, wallet and cart are put back.
 
-### 3.7 `DELETE /items/:id`
-Delete an item owned by the seller.
-* **Access**: Protected (`Role: seller` AND `sellerStatus: approved`)
+---
+
+## 4. Demo wallet (4.21)
+
+| Method and path | Who | What it does |
+|---|---|---|
+| `GET /wallet` | Buyer, seller | Balance and transactions |
+| `POST /wallet/topup` | Buyer | `amount`, `method`. Limited by the admin setting. No real money |
+
+---
+
+## 5. Follow and notifications (4.22–4.23)
+
+| Method and path | Who | What it does |
+|---|---|---|
+| `POST /follows/:sellerId` · `DELETE /follows/:sellerId` | Buyer | Follow · unfollow |
+| `GET /follows/my-following` · `GET /follows/status/:sellerId` | Buyer | Followed sellers · whether this one is followed |
+| `GET /follows/count/:sellerId` | Public | Follower count |
+| `GET /notifications` | Signed in | List and `unreadCount` |
+| `PATCH /notifications/:id/read` · `PATCH /notifications/read-all` | Signed in | Mark as read |
+
+**Live updates (Socket.IO, same host and port).** Connect with `auth: { token }`.
+
+| Event | Sent when |
+|---|---|
+| `notification:new` | A notification is saved for this user |
+| `account:blocked` | The admin blocks this user; the connection is then closed |
+
+---
+
+## 6. Custom requests and bids (4.24–4.26)
+
+| Method and path | Who | What it does |
+|---|---|---|
+| `POST /custom-requests` | Buyer | `title`, `description`, `occasion`, `size`, `flavor`, `requiredDate`, optional `budget` and `biddingDeadline`, up to 5 `images` |
+| `GET /custom-requests/my-requests` | Buyer | Own requests with their bids |
+| `PATCH /custom-requests/:id` · `PATCH /custom-requests/:id/close` | Buyer | Edit · close |
+| `GET /custom-requests/open` | Seller | Open requests |
+| `POST /custom-requests/:id/bids` | Approved seller | `price`, `deliveryTime`, `note`, optional `images`. One active bid per request |
+| `DELETE /custom-requests/:id/bids/:bidId` | Seller | Withdraw a bid |
+| `POST /custom-requests/:id/bids/:bidId/accept` | Buyer | `deliveryAddress`, `contactNumber`, `note`, `paymentMethod`. Creates the order and closes the request |
+
+Requests close by themselves when the bidding deadline passes.
+
+---
+
+## 7. Admin (4.4–4.7, 4.34–4.35)
+
+All need the `admin` role.
+
+| Method and path | What it does |
+|---|---|
+| `GET /admin/metrics` | Dashboard counts |
+| `GET /admin/sellers?status=` · `GET /admin/sellers/:id` | Sellers · one seller with real sales figures |
+| `PATCH /admin/sellers/:id/status` | `status`: `approved`, `rejected` or `blocked`. `reason` is required to reject or block |
+| `GET /admin/users` | Users; `role`, `search`, `status`, `page`, `limit` |
+| `PATCH /admin/users/:id/block` · `PATCH /admin/users/:id/unblock` | Block (`reason` required) · unblock, which restores the earlier status |
+| `PATCH /admin/users/:id/role` · `DELETE /admin/users/:id` | Change buyer/seller role · delete |
+| `GET /admin/items` · `PATCH /admin/items/:id/accept` · `PATCH /admin/items/:id/reject` | Item reviews (`reason` required to reject) |
+| `GET /admin/orders` | All orders; `status`, `seller`, `buyer`, `date`, `startDate`, `endDate` |
+| `GET /admin/moderation` | Requests and bids; `search` |
+| `PATCH /admin/moderation/requests/:id/remove` · `PATCH /admin/moderation/bids/:id/remove` | Remove (`reason` required) |
+| `GET /admin/settings` · `PUT /admin/settings` | `defaultBiddingDays`, `demoWalletMaxTopup`, `allowGuestBrowsing` |
+| `GET /categories/admin/all` · `POST /categories` · `PUT /categories/:id` · `DELETE /categories/:id` | Manage categories; one in use cannot be deleted |
+
+`GET /settings/public` (no sign-in) returns the three settings the website needs.

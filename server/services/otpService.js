@@ -75,7 +75,8 @@ class OtpService {
       success: true,
       cooldownSeconds: RESEND_COOLDOWN_SECONDS,
       expiresInMinutes: OTP_VALIDITY_MINUTES,
-      devOtp: (process.env.NODE_ENV !== 'production' || process.env.EMAIL_MODE === 'dev') ? plainOtp : undefined
+      // Shown on screen only when no email is sent. With real email the code must never leave the inbox.
+      devOtp: (process.env.EMAIL_MODE || 'dev') === 'dev' ? plainOtp : undefined
     };
   }
 

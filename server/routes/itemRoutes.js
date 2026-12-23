@@ -8,7 +8,7 @@ import {
   deleteItem,
   toggleAvailability
 } from '../controllers/itemController.js';
-import { protect } from '../middleware/authMiddleware.js';
+import { protect, allowGuests } from '../middleware/authMiddleware.js';
 import { authorize, requireApprovedSeller } from '../middleware/roleMiddleware.js';
 import { uploadItemImages, handleUploadError } from '../middleware/uploadMiddleware.js';
 
@@ -19,8 +19,8 @@ router.get('/seller/me', protect, authorize('seller', 'admin'), getMyItems);
 router.get('/seller/my-items', protect, authorize('seller', 'admin'), getMyItems);
 
 // Public catalog routes
-router.get('/', getItems);
-router.get('/:id', getItemById);
+router.get('/', allowGuests, getItems);
+router.get('/:id', allowGuests, getItemById);
 
 router.post(
   '/',

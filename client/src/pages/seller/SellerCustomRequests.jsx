@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
+import { useLiveAlert } from '../../hooks/useLiveAlert';
+import { imageUrl } from '../../utils/imageUrl';
 import { useToast } from '../../context/ToastContext';
 import {
   Sparkles,
@@ -14,8 +16,6 @@ import {
 } from 'lucide-react';
 import { fadeUp } from '../../animations/motion';
 
-const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '');
-const resolveImg = (src) => (!src ? '' : src.startsWith('http') ? src : `${API_BASE}${src}`);
 
 const SellerCustomRequests = () => {
   const toast = useToast();
@@ -32,16 +32,16 @@ const SellerCustomRequests = () => {
   const [images, setImages] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const fetchOpenRequests = useCallback(async () => {
+  const fetchOpenRequests = useCallback(async ({ quiet = false } = {}) => {
     try {
-      setIsLoading(true);
+      if (!quiet) setIsLoading(true);
       setError('');
       const res = await api.get('/custom-requests/open');
       if (res.data?.success) {
         setRequests(res.data.requests || []);
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Unable to load open custom requests.');
+      if (!quiet) setError(err.response?.data?.message || 'Unable to load open custom requests.');
     } finally {
       setIsLoading(false);
     }
@@ -50,6 +50,8 @@ const SellerCustomRequests = () => {
   useEffect(() => {
     fetchOpenRequests();
   }, [fetchOpenRequests]);
+
+  useLiveAlert(() => fetchOpenRequests({ quiet: true }));
 
   const handlePlaceBid = async (e) => {
     e.preventDefault();
@@ -157,7 +159,7 @@ const SellerCustomRequests = () => {
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="font-serif font-bold text-lg text-chocolate">{req.title}</h3>
                   <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-chocolate shrink-0">
-                    Budget: Rs. {req.budget?.toLocaleString()}
+                    {req.budget ? `Budget: Rs. ${req.budget.toLocaleString()}` : 'Open budget'}
                   </span>
                 </div>
 
@@ -191,7 +193,7 @@ const SellerCustomRequests = () => {
                     {req.referenceImages.map((img, i) => (
                       <img
                         key={i}
-                        src={resolveImg(img)}
+                        src={imageUrl(img)}
                         alt={`Ref ${i + 1}`}
                         className="w-16 h-16 object-cover rounded-lg border border-bakery-200"
                       />

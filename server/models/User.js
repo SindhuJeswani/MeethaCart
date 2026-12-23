@@ -66,6 +66,16 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: null
     },
+    // Where a blocked seller returns to when unblocked
+    statusBeforeBlock: {
+      type: String,
+      default: null
+    },
+    // When a new seller sent the store information; the admin is notified at that moment
+    storeInfoSubmittedAt: {
+      type: Date,
+      default: null
+    },
     phone: {
       type: String,
       trim: true,
@@ -105,6 +115,12 @@ const userSchema = new mongoose.Schema(
     timestamps: true
   }
 );
+
+// A seller has one address: order and catalog screens read `address`, the store form saves `storeAddress`
+userSchema.pre('save', function (next) {
+  if (this.role === 'seller' && this.isModified('storeAddress')) this.address = this.storeAddress;
+  next();
+});
 
 // Hash password before saving if modified
 userSchema.pre('save', async function (next) {

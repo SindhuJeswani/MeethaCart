@@ -36,7 +36,7 @@ const fileFilter = (req, file, cb) => {
     cb(null, true);
   } else {
     cb(
-      new Error('Invalid image file format. Only JPEG, JPG, PNG, and WebP images are allowed.'),
+      new Error('Invalid image format. Only JPG, PNG and WebP pictures are allowed.'),
       false
     );
   }

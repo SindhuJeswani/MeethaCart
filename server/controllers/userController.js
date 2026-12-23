@@ -1,4 +1,7 @@
 import { User } from '../models/User.js';
+import { readBakeryCategories } from '../utils/bakeryCategories.js';
+import { UserFacingError } from '../utils/allOrNothing.js';
+import { isValidPhone } from '../utils/phone.js';
 
 /**
  * @desc    Get current authenticated user profile
@@ -28,7 +31,8 @@ export const getMe = async (req, res) => {
  */
 export const updateProfile = async (req, res) => {
   try {
-    const { name, phone, bio, bakeryName, address, storeAddress, avatar, role, preferredLanguage } = req.body;
+    const { name, phone, bio, bakeryName, bakeryCategories, address, storeAddress, avatar, role, preferredLanguage } =
+      req.body;
 
     // Admin-only protection: reject any attempt to elevate role to admin
     if (role === 'admin') {
@@ -55,15 +59,11 @@ export const updateProfile = async (req, res) => {
 
     if (phone !== undefined) {
       const trimmedPhone = phone.trim();
-      if (trimmedPhone) {
-        // Must be a valid phone format (e.g. 03XXXXXXXXX or +923XXXXXXXXX, 10-14 digits)
-        const cleanDigits = trimmedPhone.replace(/[\s-]/g, '');
-        if (!/^(03\d{9}|\+923\d{9}|\d{10,13})$/.test(cleanDigits)) {
-          return res.status(400).json({
-            success: false,
-            message: 'Invalid phone number'
-          });
-        }
+      if (trimmedPhone && !isValidPhone(trimmedPhone)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid phone number'
+        });
       }
       user.phone = trimmedPhone;
     }
@@ -78,6 +78,10 @@ export const updateProfile = async (req, res) => {
     if (address !== undefined) user.address = address.trim();
     if (storeAddress !== undefined) user.storeAddress = storeAddress.trim();
     if (avatar !== undefined) user.avatar = avatar;
+    if (req.file) user.avatar = `/uploads/${req.file.filename}`;
+    if (user.role === 'seller' && bakeryCategories !== undefined) {
+      user.bakeryCategories = await readBakeryCategories(bakeryCategories);
+    }
 
     // Sellers can update their bakery brand name
     if (user.role === 'seller' && bakeryName !== undefined) {
@@ -98,10 +102,36 @@ export const updateProfile = async (req, res) => {
       user
     });
   } catch (error) {
+    if (error instanceof UserFacingError) {
+      return res.status(error.status).json({ success: false, message: error.message });
+    }
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ success: false, message: Object.values(error.errors)[0].message });
+    }
     return res.status(500).json({
       success: false,
       message: 'Server error. Profile was not updated.'
     });
+  }
+};
+
+/**
+ * @desc    Names of the approved sellers, for the seller filter
+ * @route   GET /api/users/sellers
+ * @access  Public
+ */
+export const getSellerNames = async (req, res) => {
+  try {
+    const sellers = await User.find({
+      role: 'seller',
+      sellerStatus: 'approved',
+      isBlocked: { $ne: true }
+    })
+      .select('name bakeryName')
+      .sort({ bakeryName: 1 });
+    return res.status(200).json({ success: true, sellers });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Unable to load sellers.' });
   }
 };
 
@@ -117,7 +147,7 @@ export const getPublicSellerProfile = async (req, res) => {
     const seller = await User.findOne({
       _id: id,
       role: 'seller'
-    }).select('name bakeryName bio avatar address createdAt sellerStatus isVerified isBlocked');
+    }).select('name bakeryName bakeryCategories bio avatar address createdAt sellerStatus isBlocked');
 
     if (!seller) {
       return res.status(404).json({
@@ -155,6 +185,8 @@ export const getPublicSellerProfile = async (req, res) => {
         bakeryName: seller.bakeryName || `${seller.name}'s Bakery`,
         bio: seller.bio || 'Passionate homemade baker crafting delicious treats.',
         avatar: seller.avatar || '',
+        address: seller.address || '',
+        bakeryCategories: seller.bakeryCategories,
         joinedDate: seller.createdAt,
         status: seller.sellerStatus
       },

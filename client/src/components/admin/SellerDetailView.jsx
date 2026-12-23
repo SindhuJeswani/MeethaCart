@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
+import { imageUrl } from '../../utils/imageUrl';
+import useSellerBlocking from './useSellerBlocking';
 import { useToast } from '../../context/ToastContext';
 import {
   Store,
@@ -19,7 +21,6 @@ import {
   DollarSign,
   Package,
   Cake,
-  Star,
   Search,
   Filter,
   Eye,
@@ -132,25 +133,22 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
     }
   };
 
-  // Update seller account status (approve / suspend)
-  const handleUpdateSellerStatus = async (newStatus) => {
+  const showNewStatus = (newStatus) => {
+    setData((prev) => (prev ? { ...prev, seller: { ...prev.seller, sellerStatus: newStatus } } : prev));
+    onStatusChange?.(sellerId, newStatus);
+  };
+
+  const { askBlock, askUnblock, blockingDialog } = useSellerBlocking((_id, newStatus) => showNewStatus(newStatus));
+
+  const handleApprove = async () => {
     try {
       setStatusUpdating(true);
       const res = await api.patch(`/admin/sellers/${sellerId}/status`, {
-        status: newStatus
+        status: 'approved'
       });
       if (res.data?.success) {
-        toast.success(
-          newStatus === 'approved'
-            ? 'Seller approved successfully.'
-            : newStatus === 'blocked'
-            ? 'Seller account suspended.'
-            : 'Seller status reset to pending review.'
-        );
-        setData((prev) => (prev ? { ...prev, seller: { ...prev.seller, sellerStatus: newStatus } } : prev));
-        if (onStatusChange) {
-          onStatusChange(sellerId, newStatus);
-        }
+        toast.success('Seller approved successfully.');
+        showNewStatus('approved');
       }
     } catch (err) {
       toast.error(err.message || 'Failed to update seller status.');
@@ -217,6 +215,8 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
 
   return (
     <div className="space-y-6">
+      {blockingDialog}
+
       {/* ── 1. Top Seller Profile Header ── */}
       <div className="card-bakery p-6 bg-gradient-to-br from-white via-white to-amber-50/30 border border-bakery-200">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -225,7 +225,7 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
             <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-amber-600 to-amber-500 text-white font-serif font-bold text-2xl sm:text-3xl flex items-center justify-center shrink-0 shadow-warm">
               {seller.avatar ? (
                 <img
-                  src={seller.avatar}
+                  src={imageUrl(seller.avatar)}
                   alt={seller.name}
                   className="w-full h-full object-cover rounded-2xl"
                 />
@@ -256,7 +256,7 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
                 {seller.sellerStatus === 'blocked' && (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">
                     <XCircle className="w-3.5 h-3.5" />
-                    <span>Suspended</span>
+                    <span>Blocked</span>
                   </span>
                 )}
 
@@ -292,12 +292,12 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
 
           {/* Admin Control Actions */}
           <div className="flex flex-wrap items-center gap-2 self-start lg:self-center">
-            {seller.sellerStatus !== 'approved' && (
+            {['pending', 'rejected'].includes(seller.sellerStatus) && (
               <motion.button
                 whileHover={{ scale: 1.03 }}
                 whileTap={buttonTap}
                 disabled={statusUpdating}
-                onClick={() => handleUpdateSellerStatus('approved')}
+                onClick={handleApprove}
                 className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs flex items-center gap-1.5 transition-colors"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
@@ -309,12 +309,11 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
               <motion.button
                 whileHover={{ scale: 1.03 }}
                 whileTap={buttonTap}
-                disabled={statusUpdating}
-                onClick={() => handleUpdateSellerStatus('blocked')}
+                onClick={() => askBlock(seller)}
                 className="px-3.5 py-2 rounded-xl border border-rose-300 text-rose-700 hover:bg-rose-50 font-bold text-xs shadow-2xs flex items-center gap-1.5 transition-colors"
               >
                 <XCircle className="w-3.5 h-3.5" />
-                <span>Suspend Seller</span>
+                <span>Block Seller</span>
               </motion.button>
             )}
 
@@ -322,12 +321,11 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
               <motion.button
                 whileHover={{ scale: 1.03 }}
                 whileTap={buttonTap}
-                disabled={statusUpdating}
-                onClick={() => handleUpdateSellerStatus('pending')}
+                onClick={() => askUnblock(seller)}
                 className="px-3.5 py-2 rounded-xl border border-amber-300 text-amber-800 hover:bg-amber-50 font-bold text-xs shadow-2xs flex items-center gap-1.5 transition-colors"
               >
-                <Clock className="w-3.5 h-3.5" />
-                <span>Reset to Pending</span>
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Unblock Seller</span>
               </motion.button>
             )}
 
@@ -402,7 +400,7 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
       </div>
 
       {/* ── 2. Performance & Metric Cards ── */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Total Sales */}
         <div className="card-bakery p-4 space-y-1 border-l-4 border-l-amber-600 shadow-warm">
           <div className="flex items-center justify-between text-bakery-500">
@@ -443,20 +441,6 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
           </p>
         </div>
 
-        {/* Seller Rating */}
-        <div className="card-bakery p-4 space-y-1 border-l-4 border-l-amber-500 shadow-warm">
-          <div className="flex items-center justify-between text-bakery-500">
-            <span className="text-xs font-semibold">Rating</span>
-            <Star className="w-4 h-4 text-amber-500 fill-amber-400" />
-          </div>
-          <div className="text-xl sm:text-2xl font-serif font-bold text-chocolate flex items-center gap-1.5">
-            <span>{metrics.averageRating > 0 ? metrics.averageRating.toFixed(1) : 'N/A'}</span>
-            {metrics.averageRating > 0 && <span className="text-amber-500 text-sm">★</span>}
-          </div>
-          <p className="text-[11px] text-bakery-500 font-medium">
-            {metrics.totalReviews || 0} reviews
-          </p>
-        </div>
       </div>
 
       {/* ── 3. Navigation Tabs ── */}
@@ -602,10 +586,7 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
                 const isToggling = togglingItemId === item._id;
                 const isOutOfStock = item.stock === 0;
                 const isLowStock = item.stock > 0 && item.stock <= 5;
-                const rawImg = item.images?.[0];
-                const coverImage = rawImg
-                  ? (rawImg.startsWith('http') ? rawImg : `http://localhost:5000${rawImg.startsWith('/') ? '' : '/'}${rawImg}`)
-                  : fallbackImg;
+                const coverImage = imageUrl(item.images?.[0], fallbackImg);
 
                 return (
                   <motion.div
@@ -825,13 +806,13 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
                         <td className="py-3 px-4">
                           <span
                             className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold text-[11px] capitalize ${
-                              order.status === 'completed'
+                              order.status === 'Completed'
                                 ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                                : order.status === 'pending'
+                                : order.status === 'Placed'
                                 ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                                : order.status === 'confirmed'
-                                ? 'bg-sky-100 text-sky-800 border border-sky-200'
-                                : 'bg-rose-100 text-rose-800 border border-rose-200'
+                                : order.status === 'Rejected'
+                                ? 'bg-rose-100 text-rose-800 border border-rose-200'
+                                : 'bg-sky-100 text-sky-800 border border-sky-200'
                             }`}
                           >
                             {order.status}
@@ -893,6 +874,16 @@ const SellerDetailView = ({ sellerId, onStatusChange, isModal = false, onClose }
             <div className="p-3.5 rounded-xl bg-bakery-50/70 border border-bakery-200/70 space-y-1">
               <span className="text-bakery-400 font-semibold uppercase tracking-wider text-[10px]">Business Address</span>
               <div className="font-bold text-chocolate">{seller.address || 'None provided'}</div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-bakery-50/70 border border-bakery-200/70 space-y-1">
+              <span className="text-bakery-400 font-semibold uppercase tracking-wider text-[10px]">Bakery Categories</span>
+              <div className="font-bold text-chocolate">{seller.bakeryCategories?.join(', ') || 'None provided'}</div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-bakery-50/70 border border-bakery-200/70 space-y-1">
+              <span className="text-bakery-400 font-semibold uppercase tracking-wider text-[10px]">Preferred Language</span>
+              <div className="font-bold text-chocolate">{seller.preferredLanguage || 'English'}</div>
             </div>
           </div>
         </div>

@@ -1,6 +1,6 @@
 import { getOrCreateWallet, creditWallet } from '../services/walletService.js';
+import { getSettings } from '../services/settingsService.js';
 
-const MAX_DEMO_TOPUP = 100000;
 const ALLOWED_TOPUP_METHODS = ['Demo Card', 'EasyPaisa (Demo)', 'JazzCash (Demo)', 'Bank Transfer (Demo)'];
 
 /**
@@ -41,13 +41,14 @@ export const addDemoFunds = async (req, res) => {
   try {
     const { amount, method } = req.body;
     const numericAmount = Number(amount);
+    const { demoWalletMaxTopup } = await getSettings();
 
-    if (!Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > MAX_DEMO_TOPUP) {
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > demoWalletMaxTopup) {
       return res.status(400).json({
         success: false,
         message:
-          numericAmount > MAX_DEMO_TOPUP
-            ? `Maximum single demo top-up is Rs. ${MAX_DEMO_TOPUP.toLocaleString()}`
+          numericAmount > demoWalletMaxTopup
+            ? `Maximum single demo top-up is Rs. ${demoWalletMaxTopup.toLocaleString()}`
             : 'Please enter a valid amount'
       });
     }

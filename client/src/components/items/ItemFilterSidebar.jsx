@@ -5,8 +5,15 @@ const ItemFilterSidebar = ({
   categories = [],
   selectedCategory,
   onSelectCategory,
+  sellers = [],
+  selectedSeller,
+  onSelectSeller,
+  minPrice,
+  onChangeMinPrice,
   maxPrice,
   onChangeMaxPrice,
+  showUnavailable,
+  onToggleUnavailable,
   isEggless,
   onToggleEggless,
   onResetFilters
@@ -74,8 +81,39 @@ const ItemFilterSidebar = ({
           </div>
         </div>
 
-        {/* Price Range Slider */}
+        {/* Seller */}
+        <div className="space-y-2 pt-3 border-t border-bakery-200">
+          <label className="block text-xs font-semibold text-bakery-700">
+            <span className="block mb-2">Seller</span>
+            <select
+              value={selectedSeller}
+              onChange={(e) => onSelectSeller(e.target.value)}
+              className="input-bakery text-xs py-2 font-medium"
+            >
+              <option value="all">All sellers</option>
+              {sellers.map(({ _id, bakeryName, name }) => (
+                <option key={_id} value={_id}>
+                  {bakeryName || name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {/* Price Range */}
         <div className="space-y-2.5 pt-3 border-t border-bakery-200">
+          <label className="flex items-center justify-between gap-3 text-xs font-semibold text-bakery-700">
+            <span className="whitespace-nowrap">Min price (Rs.)</span>
+            <input
+              type="number"
+              min="0"
+              step="100"
+              value={minPrice}
+              onChange={(e) => onChangeMinPrice(e.target.value)}
+              placeholder="0"
+              className="input-bakery text-xs py-1.5 px-2 w-24 text-right"
+            />
+          </label>
           <div className="flex items-center justify-between">
             <label className="text-xs font-semibold text-bakery-700">
               Max price
@@ -91,6 +129,7 @@ const ItemFilterSidebar = ({
             max="6000"
             step="100"
             value={maxPrice}
+            aria-label="Max price"
             onChange={(e) => onChangeMaxPrice(e.target.value)}
             className="w-full accent-caramel cursor-pointer"
           />
@@ -99,6 +138,20 @@ const ItemFilterSidebar = ({
             <span>Rs. 300</span>
             <span>Rs. 6,000+</span>
           </div>
+        </div>
+
+        {/* Availability */}
+        <div className="pt-3 border-t border-bakery-200">
+          <span className="text-xs font-semibold text-bakery-700 block mb-2">Availability</span>
+          <label className="flex items-center gap-2 p-2 rounded-md hover:bg-bakery-100 transition-colors cursor-pointer border border-bakery-200">
+            <input
+              type="checkbox"
+              checked={showUnavailable}
+              onChange={(e) => onToggleUnavailable(e.target.checked)}
+              className="w-4 h-4 rounded text-caramel focus:ring-caramel border-bakery-300"
+            />
+            <span className="text-xs font-medium text-bakery-800">Include unavailable items</span>
+          </label>
         </div>
 
         {/* Dietary Filter (Eggless) */}

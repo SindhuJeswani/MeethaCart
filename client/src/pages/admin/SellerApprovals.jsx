@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
 import AdminSidebar from '../../components/admin/AdminSidebar';
+import useSellerBlocking from '../../components/admin/useSellerBlocking';
 import SellerDetailModal from '../../components/admin/SellerDetailModal';
 import { useToast } from '../../context/ToastContext';
 import {
@@ -85,22 +86,20 @@ const SellerApprovals = () => {
     fetchSellers();
   };
 
-  const handleUpdateStatus = async (sellerId, newStatus) => {
+  const { askBlock, askUnblock, blockingDialog } = useSellerBlocking((sellerId, newStatus) =>
+    setSellers((prev) => prev.map((s) => (s._id === sellerId ? { ...s, sellerStatus: newStatus } : s)))
+  );
+
+  const handleApprove = async (sellerId) => {
     try {
       const res = await api.patch(`/admin/sellers/${sellerId}/status`, {
-        status: newStatus
+        status: 'approved'
       });
 
       if (res.data?.success) {
-        toast.success(
-          newStatus === 'approved'
-            ? 'Seller approved successfully.'
-            : newStatus === 'blocked'
-            ? 'Seller suspended.'
-            : 'Seller status updated.'
-        );
+        toast.success('Seller approved successfully.');
         setSellers((prev) =>
-          prev.map((s) => (s._id === sellerId ? { ...s, sellerStatus: newStatus, approvedAt: new Date() } : s))
+          prev.map((s) => (s._id === sellerId ? { ...s, sellerStatus: 'approved', approvedAt: new Date() } : s))
         );
       }
     } catch (err) {
@@ -384,7 +383,7 @@ const SellerApprovals = () => {
                               <motion.button
                                 whileHover={{ scale: 1.05 }}
                                 whileTap={buttonTap}
-                                onClick={() => handleUpdateStatus(seller._id, 'approved')}
+                                onClick={() => handleApprove(seller._id)}
                                 className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-xs transition-colors"
                               >
                                 Approve
@@ -404,10 +403,10 @@ const SellerApprovals = () => {
                             <motion.button
                               whileHover={{ scale: 1.05 }}
                               whileTap={buttonTap}
-                              onClick={() => handleUpdateStatus(seller._id, 'blocked')}
+                              onClick={() => askBlock(seller)}
                               className="px-3 py-1.5 rounded-lg border border-rose-300 text-rose-700 hover:bg-rose-50 font-semibold text-xs transition-colors"
                             >
-                              Suspend
+                              Block
                             </motion.button>
                           )}
 
@@ -415,10 +414,10 @@ const SellerApprovals = () => {
                             <motion.button
                               whileHover={{ scale: 1.05 }}
                               whileTap={buttonTap}
-                              onClick={() => handleUpdateStatus(seller._id, 'approved')}
+                              onClick={() => askUnblock(seller)}
                               className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-xs transition-colors"
                             >
-                              Reactivate
+                              Unblock
                             </motion.button>
                           )}
                         </td>
@@ -498,6 +497,8 @@ const SellerApprovals = () => {
           </div>
         )}
       </AnimatePresence>
+
+      {blockingDialog}
 
       {/* Seller Details Modal */}
       <SellerDetailModal

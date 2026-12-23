@@ -58,7 +58,9 @@ export const seedDatabase = async () => {
     bakeryName: "Fatima's Oven Art",
     bio: 'Artisan home baker specializing in customized Belgian chocolate ganache cakes, celebration tiers, and lotus dream jars.',
     phone: '03001234501',
-    address: 'Clifton Block 4, Karachi',
+    storeAddress: 'Clifton Block 4, Karachi',
+    bakeryCategories: ['Custom Cakes', 'Brownies & Desserts'],
+    storeInfoSubmittedAt: new Date(),
     isVerified: true,
     sellerStatus: 'approved'
   });
@@ -71,7 +73,9 @@ export const seedDatabase = async () => {
     bakeryName: 'Tariq Traditional Sweets & Mithai',
     bio: 'Generations-old family recipes for pure desi ghee gulab jamun, motichoor ladoo, khoya pistachio barfi, and saffron jalebi.',
     phone: '03001234502',
-    address: 'Burns Road, Saddar, Karachi',
+    storeAddress: 'Burns Road, Saddar, Karachi',
+    bakeryCategories: ['Traditional Mithai'],
+    storeInfoSubmittedAt: new Date(),
     isVerified: true,
     sellerStatus: 'approved'
   });
@@ -84,7 +88,9 @@ export const seedDatabase = async () => {
     bakeryName: 'The Pastry Studio Karachi',
     bio: 'French-trained home pastry chef baking flaky golden almond croissants, fruit tarts, tiramisu cupcakes, and dark fudge brownies.',
     phone: '03001234503',
-    address: 'Gulshan-e-Iqbal Block 13-D, Karachi',
+    storeAddress: 'Gulshan-e-Iqbal Block 13-D, Karachi',
+    bakeryCategories: ['Pastries & Cupcakes', 'Brownies & Desserts'],
+    storeInfoSubmittedAt: new Date(),
     isVerified: true,
     sellerStatus: 'approved'
   });
@@ -97,7 +103,9 @@ export const seedDatabase = async () => {
     bakeryName: 'Crust & Crumb Artisan Bakes',
     bio: 'Naturally fermented wild sourdough boules, butter brioche loaves, and rosemary focaccia baked fresh on demand.',
     phone: '03001234504',
-    address: 'DHA Phase 6, Karachi',
+    storeAddress: 'DHA Phase 6, Karachi',
+    bakeryCategories: ['Artisanal Breads & Buns'],
+    storeInfoSubmittedAt: new Date(),
     isVerified: true,
     sellerStatus: 'pending'
   });
@@ -110,7 +118,9 @@ export const seedDatabase = async () => {
     bakeryName: 'Karachi Sugar Crafters',
     bio: 'Decorated sugar cookies and cartoon character fondant cakes for children birthday celebrations.',
     phone: '03001234505',
-    address: 'Bahadurabad, Karachi',
+    storeAddress: 'Bahadurabad, Karachi',
+    bakeryCategories: ['Cookies & Biscuits', 'Custom Cakes'],
+    storeInfoSubmittedAt: new Date(),
     isVerified: true,
     sellerStatus: 'blocked'
   });

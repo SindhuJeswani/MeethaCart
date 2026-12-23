@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
 import api from '../../services/api';
+import { connectLiveUpdates } from '../../services/realtime';
 import Container from './Container';
 import Logo from './Logo';
 import RoleChoiceModal from './RoleChoiceModal';
@@ -29,7 +30,7 @@ import { FEATURES } from '../../config/features';
 import { buttonTap, TIMING, EASING } from '../../animations/motion';
 
 const Navbar = () => {
-  const { user, logout, isAuthenticated } = useAuth();
+  const { user, token, logout, isAuthenticated, signOutNotice, setSignOutNotice } = useAuth();
   const { cartCount } = useCart();
   const toast = useToast();
   const navigate = useNavigate();
@@ -40,45 +41,56 @@ const Navbar = () => {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
-  const prevUnreadRef = useRef(0);
   const userMenuRef = useRef(null);
 
-  // Poll unread notifications & show real-time toast popups when new ones arrive
+  // Say why the session ended (blocked, expired) after the user has been signed out
+  useEffect(() => {
+    if (!signOutNotice) return;
+    toast.error(signOutNotice, 8000);
+    setSignOutNotice('');
+  }, [signOutNotice, setSignOutNotice, toast]);
+
+  // Notifications arrive over a live connection; while it is down the bell is checked every 15 seconds
   useEffect(() => {
     if (!isAuthenticated || !FEATURES.NOTIFICATIONS) {
       setUnreadNotifications(0);
-      prevUnreadRef.current = 0;
-      return;
+      return undefined;
     }
 
     let active = true;
-    const fetchUnread = async (showPopup = false) => {
+    const fetchUnread = async () => {
       try {
         const res = await api.get('/notifications');
-        if (!active || !res.data?.success) return;
-        const count = res.data.unreadCount || 0;
-        if (showPopup && count > prevUnreadRef.current && res.data.notifications?.[0]) {
-          const latest = res.data.notifications[0];
-          toast.info(`${latest.title}: ${latest.message}`);
-        }
-        prevUnreadRef.current = count;
-        setUnreadNotifications(count);
+        if (active && res.data?.success) setUnreadNotifications(res.data.unreadCount || 0);
       } catch {
-        // silent
+        // the next check tries again
       }
     };
 
-    fetchUnread(false);
-    const interval = setInterval(() => fetchUnread(true), 15000);
-    const onUpdated = () => fetchUnread(false);
-    window.addEventListener('notifications:updated', onUpdated);
+    const socket = connectLiveUpdates(token);
+    socket.on('connect', fetchUnread);
+    socket.on('notification:new', (notification) => {
+      setUnreadNotifications((count) => count + 1);
+      toast.info(`${notification.title}: ${notification.message}`, 6000);
+      window.dispatchEvent(new CustomEvent('notifications:new', { detail: notification }));
+    });
+    socket.on('account:blocked', ({ message }) =>
+      window.dispatchEvent(new CustomEvent('auth:logout', { detail: message }))
+    );
+
+    fetchUnread();
+    const interval = setInterval(() => {
+      if (!socket.connected) fetchUnread();
+    }, 15000);
+    window.addEventListener('notifications:updated', fetchUnread);
 
     return () => {
       active = false;
+      socket.disconnect();
       clearInterval(interval);
-      window.removeEventListener('notifications:updated', onUpdated);
+      window.removeEventListener('notifications:updated', fetchUnread);
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, token, toast]);
 
   // Close user dropdown when clicking outside
   useEffect(() => {

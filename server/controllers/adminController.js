@@ -5,7 +5,24 @@ import { Order } from '../models/Order.js';
 import { CustomRequest } from '../models/CustomRequest.js';
 import { Bid } from '../models/Bid.js';
 import { SystemSettings } from '../models/SystemSettings.js';
-import { createNotification, notifyFollowersOfNewItem } from '../services/notificationService.js';
+import { createNotification, notifyFollowersOfItem } from '../services/notificationService.js';
+import { endLiveSessions } from '../services/realtimeService.js';
+import { releaseOpenBids } from '../services/customRequestService.js';
+import { getSettings } from '../services/settingsService.js';
+import { ORDER_STATUS } from '../config/orderConstants.js';
+import { isBlocked, BLOCKED_MESSAGE } from '../utils/accountStatus.js';
+
+/** Blocks a buyer or seller and signs them out everywhere at once (SRS 4.6). */
+const applyBlock = async (user, reason) => {
+  if (user.role === 'seller' && user.sellerStatus !== 'blocked') {
+    user.statusBeforeBlock = user.sellerStatus;
+    user.sellerStatus = 'blocked';
+  }
+  user.isBlocked = true;
+  user.blockReason = reason;
+  await user.save();
+  endLiveSessions(user._id, BLOCKED_MESSAGE);
+};
 
 /**
  * @desc    Get platform KPI metrics for Admin Dashboard
@@ -111,7 +128,7 @@ export const getSellers = async (req, res) => {
           Order.find({ seller: s._id })
         ]);
         const totalSales = orders
-          .filter((o) => o.status === 'completed')
+          .filter((o) => o.status === ORDER_STATUS.COMPLETED)
           .reduce((sum, o) => sum + (o.totalAmount || 0), 0);
         return {
           ...s.toObject(),
@@ -174,22 +191,18 @@ export const getSellerDetails = async (req, res) => {
 
     // Compute sales and orders metrics
     const totalSales = orders
-      .filter((o) => o.status === 'completed')
+      .filter((o) => o.status === ORDER_STATUS.COMPLETED)
       .reduce((sum, o) => sum + (o.totalAmount || 0), 0);
 
-    const pendingOrdersCount = orders.filter((o) => o.status === 'pending').length;
-    const completedOrdersCount = orders.filter((o) => o.status === 'completed').length;
-    const cancelledOrdersCount = orders.filter((o) => o.status === 'cancelled').length;
+    const pendingOrdersCount = orders.filter((o) => o.status === ORDER_STATUS.PLACED).length;
+    const completedOrdersCount = orders.filter((o) => o.status === ORDER_STATUS.COMPLETED).length;
+    const rejectedOrdersCount = orders.filter((o) => o.status === ORDER_STATUS.REJECTED).length;
 
     // Inventory status metrics
     const activeItems = items.filter((item) => item.isAvailable);
     const inactiveItems = items.filter((item) => !item.isAvailable);
     const inStockItems = items.filter((item) => item.stock > 0);
     const outOfStockItems = items.filter((item) => item.stock === 0);
-
-    // Baseline reputation rating
-    const averageRating = seller.sellerStatus === 'approved' ? 4.9 : 0;
-    const totalReviews = seller.sellerStatus === 'approved' ? Math.max(orders.length, 14) : 0;
 
     return res.status(200).json({
       success: true,
@@ -200,9 +213,7 @@ export const getSellerDetails = async (req, res) => {
         totalOrders: orders.length,
         completedOrders: completedOrdersCount,
         pendingOrders: pendingOrdersCount,
-        cancelledOrders: cancelledOrdersCount,
-        averageRating,
-        totalReviews,
+        rejectedOrders: rejectedOrdersCount,
         inventory: {
           total: items.length,
           active: activeItems.length,
@@ -245,6 +256,26 @@ export const updateSellerStatus = async (req, res) => {
       return res.status(403).json({
         success: false,
         message: 'Admin accounts cannot be blocked, suspended, or modified.'
+      });
+    }
+
+    // Suspending from the seller page is the same as blocking the account, reason included
+    if (status === 'blocked') {
+      if (!reason || !reason.trim()) {
+        return res.status(400).json({ success: false, message: 'Please enter a reason for blocking' });
+      }
+      await applyBlock(seller, reason.trim());
+      return res.status(200).json({
+        success: true,
+        message: `Seller '${seller.bakeryName || seller.name}' has been blocked.`,
+        seller
+      });
+    }
+
+    if (isBlocked(seller) && status === 'pending') {
+      return res.status(400).json({
+        success: false,
+        message: 'This account is blocked. Please unblock it first'
       });
     }
 
@@ -337,12 +368,7 @@ export const blockUser = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Admin accounts cannot be blocked.' });
     }
 
-    targetUser.isBlocked = true;
-    targetUser.blockReason = reason.trim();
-    if (targetUser.role === 'seller') {
-      targetUser.sellerStatus = 'blocked';
-    }
-    await targetUser.save();
+    await applyBlock(targetUser, reason.trim());
 
     return res.status(200).json({
       success: true,
@@ -372,10 +398,20 @@ export const unblockUser = async (req, res) => {
 
     targetUser.isBlocked = false;
     targetUser.blockReason = null;
-    if (targetUser.role === 'seller') {
-      targetUser.sellerStatus = 'approved';
+    if (targetUser.role === 'seller' && targetUser.sellerStatus === 'blocked') {
+      // Back to where the seller was: unblocking is not the same as approving
+      targetUser.sellerStatus = targetUser.statusBeforeBlock || 'approved';
+      targetUser.statusBeforeBlock = null;
     }
     await targetUser.save();
+
+    await createNotification({
+      recipient: targetUser._id,
+      type: 'account_status',
+      title: 'Account Unblocked',
+      message: 'Your account has been unblocked. You can use MeethaCart again.',
+      link: targetUser.role === 'seller' ? '/seller/dashboard' : '/buyer/dashboard'
+    });
 
     return res.status(200).json({
       success: true,
@@ -623,6 +659,8 @@ export const acceptItem = async (req, res) => {
       return res.status(400).json({ success: false, message: 'This item has already been reviewed' });
     }
 
+    const isUpdate = Boolean(item.wasPublished);
+    item.wasPublished = true;
     item.approvalStatus = 'Approved';
     item.rejectionReason = null;
     item.reviewedBy = req.user._id;
@@ -631,11 +669,12 @@ export const acceptItem = async (req, res) => {
 
     await item.populate('seller', 'name bakeryName');
     const sellerName = item.seller?.bakeryName || item.seller?.name || 'A baker you follow';
-    await notifyFollowersOfNewItem({
+    await notifyFollowersOfItem({
       sellerId: item.seller?._id || item.seller,
       sellerName,
       itemTitle: item.title,
-      itemId: item._id
+      itemId: item._id,
+      isUpdate
     });
     await createNotification({
       recipient: item.seller?._id || item.seller,
@@ -757,6 +796,7 @@ export const removeCustomRequest = async (req, res) => {
     request.status = 'Removed';
     request.removalReason = reason.trim();
     await request.save();
+    await releaseOpenBids(request, 'An admin removed this request.');
 
     await createNotification({
       recipient: request.buyer,
@@ -825,11 +865,7 @@ export const removeBid = async (req, res) => {
  */
 export const getSystemSettings = async (req, res) => {
   try {
-    let settings = await SystemSettings.findOne({ key: 'global' });
-    if (!settings) {
-      settings = await SystemSettings.create({ key: 'global' });
-    }
-    return res.status(200).json({ success: true, settings });
+    return res.status(200).json({ success: true, settings: await getSettings() });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -867,10 +903,10 @@ export const updateSystemSettings = async (req, res) => {
         $set: {
           defaultBiddingDays: Math.round(days),
           demoWalletMaxTopup: Math.round(maxTopup),
-          allowGuestBrowsing: Boolean(allowGuestBrowsing)
+          ...(typeof allowGuestBrowsing === 'boolean' && { allowGuestBrowsing })
         }
       },
-      { new: true, upsert: true }
+      { new: true, upsert: true, setDefaultsOnInsert: true }
     );
 
     return res.status(200).json({

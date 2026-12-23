@@ -11,7 +11,7 @@ dotenv.config();
 const signToken = (user) => {
   return jwt.sign(
     { id: user._id, role: user.role },
-    process.env.JWT_SECRET || 'meethacart_jwt_secret',
+    process.env.JWT_SECRET,
     { expiresIn: '1h' }
   );
 };
@@ -25,8 +25,8 @@ const runM2Tests = async () => {
   await seedDatabase();
 
   const adminUser = await User.findOne({ role: 'admin' });
-  const buyerUser = await User.findOne({ email: 'hamza.buyer@meethacart.com' });
-  const pendingSeller = await User.findOne({ email: 'zainab.oven@meethacart.com' });
+  const buyerUser = await User.findOne({ email: 'sara.ahmed@meethacart.pk' });
+  const pendingSeller = await User.findOne({ email: 'bilal.breads@meethacart.pk' });
 
   const adminToken = signToken(adminUser);
   const buyerToken = signToken(buyerUser);
@@ -101,7 +101,7 @@ const runM2Tests = async () => {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${adminToken}`
       },
-      body: JSON.stringify({ status: 'blocked' })
+      body: JSON.stringify({ status: 'blocked', reason: 'Testing the block flow' })
     });
     const blockData = await blockRes.json();
     if (!blockData.success || blockData.seller.sellerStatus !== 'blocked') {
@@ -109,7 +109,11 @@ const runM2Tests = async () => {
     }
     console.log('✓ Passed: Seller suspended successfully by Admin');
 
-    // Reset back to pending for UI demonstration
+    // Unblock, then reset back to pending for UI demonstration
+    await fetch(`${baseUrl}/admin/users/${pendingSeller._id}/unblock`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${adminToken}` }
+    });
     await fetch(`${baseUrl}/admin/sellers/${pendingSeller._id}/status`, {
       method: 'PATCH',
       headers: {
@@ -166,7 +170,7 @@ const runM2Tests = async () => {
       headers: { Authorization: `Bearer ${adminToken}` }
     });
     const deleteBlockedData = await deleteBlockedRes.json();
-    if (deleteBlockedRes.status !== 400 || !deleteBlockedData.message.includes('attached to it')) {
+    if (deleteBlockedRes.status !== 400 || !deleteBlockedData.message.includes('in use and cannot be deleted')) {
       throw new Error('Integrity check failed: Category with items was deleted or incorrect response!');
     }
     console.log(`✓ Passed: Referential integrity protected: (${deleteBlockedData.message})`);

@@ -22,7 +22,7 @@ const policies = {
         title: 'Orders and payment',
         paragraphs: [
           'Item availability, preparation times, and fulfillment are managed by the seller. Review the item and order details before submitting an order, and provide a delivery address and contact number that can be used to coordinate delivery.',
-          'The payment method available for an order is shown during checkout. MeethaCart currently supports cash on delivery.'
+          'The payment method available for an order is shown during checkout. MeethaCart supports Cash on Delivery and a demo wallet. The demo wallet is for demonstration only and does not use real money.'
         ]
       },
       {

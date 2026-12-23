@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 import { slideInRight, buttonTap } from '../animations/motion';
@@ -24,18 +24,22 @@ export const ToastProvider = ({ children }) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const toast = {
-    success: (msg, dur) => addToast(msg, 'success', dur),
-    error: (msg, dur) => addToast(msg, 'error', dur),
-    info: (msg, dur) => addToast(msg, 'info', dur),
-    remove: removeToast
-  };
+  // The same object on every render, so pages that depend on it do not reload with each toast
+  const toast = useMemo(
+    () => ({
+      success: (msg, dur) => addToast(msg, 'success', dur),
+      error: (msg, dur) => addToast(msg, 'error', dur),
+      info: (msg, dur) => addToast(msg, 'info', dur),
+      remove: removeToast
+    }),
+    [addToast, removeToast]
+  );
 
   return (
     <ToastContext.Provider value={toast}>
       {children}
       {/* Toast Notification Container (top-right fixed) */}
-      <div className="fixed top-20 right-4 z-[9999] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none">
+      <div className="fixed top-20 left-4 right-4 ml-auto z-[9999] flex flex-col gap-2.5 max-w-sm pointer-events-none">
         <AnimatePresence>
           {toasts.map((item) => (
             <motion.div

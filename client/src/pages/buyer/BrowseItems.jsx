@@ -30,6 +30,8 @@ const BrowseItems = () => {
 
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [sellers, setSellers] = useState([]);
+  const [loadError, setLoadError] = useState('');
   const [totalCount, setTotalCount] = useState(0);
   const [availableCount, setAvailableCount] = useState(0);
   const [isCountLoading, setIsCountLoading] = useState(true);
@@ -40,7 +42,10 @@ const BrowseItems = () => {
   // Derived state from URL searchParams (single source of truth)
   const search = searchParams.get('search') || '';
   const selectedCategory = searchParams.get('category') || 'all';
+  const selectedSeller = searchParams.get('seller') || 'all';
+  const minPrice = searchParams.get('minPrice') || '';
   const maxPrice = searchParams.get('maxPrice') || '6000';
+  const showUnavailable = searchParams.get('availability') === 'include';
   const isEggless = searchParams.get('isEggless') === 'true';
   const sort = searchParams.get('sort') || 'newest';
   const page = Math.max(Number(searchParams.get('page')) || 1, 1);
@@ -77,6 +82,10 @@ const BrowseItems = () => {
       }
     };
     fetchCats();
+    api
+      .get('/users/sellers')
+      .then((res) => setSellers(res.data?.sellers || []))
+      .catch((err) => console.warn('Failed to load sellers:', err.message));
   }, []);
 
   // Fetch real total available count
@@ -98,21 +107,26 @@ const BrowseItems = () => {
 
   // Fetch items whenever searchParams change
   useEffect(() => {
+    let isCurrent = true;
     const fetchItems = async () => {
       try {
         setIsLoading(true);
+        setLoadError('');
         const queryParams = new URLSearchParams();
 
         if (search.trim()) queryParams.append('search', search.trim());
         if (selectedCategory && selectedCategory !== 'all') queryParams.append('category', selectedCategory);
+        if (selectedSeller !== 'all') queryParams.append('seller', selectedSeller);
+        if (Number(minPrice) > 0) queryParams.append('minPrice', minPrice);
         if (Number(maxPrice) < 6000) queryParams.append('maxPrice', maxPrice);
+        if (showUnavailable) queryParams.append('availability', 'all');
         if (isEggless) queryParams.append('isEggless', 'true');
         if (sort) queryParams.append('sort', sort);
         queryParams.append('page', String(page));
         queryParams.append('limit', limit);
 
         const res = await api.get(`/items?${queryParams.toString()}`);
-        if (res.data?.success) {
+        if (isCurrent && res.data?.success) {
           const total = res.data.total ?? res.data.totalCount ?? 0;
           const pages = res.data.pages ?? res.data.totalPages ?? 1;
           setItems(res.data.items || []);
@@ -120,14 +134,30 @@ const BrowseItems = () => {
           setTotalPages(pages);
         }
       } catch (err) {
+        if (!isCurrent) return;
         console.error('Failed to load items:', err);
+        setItems([]);
+        setTotalCount(0);
+        setLoadError('Unable to load items. Please try again.');
       } finally {
-        setIsLoading(false);
+        if (isCurrent) setIsLoading(false);
       }
     };
 
     fetchItems();
-  }, [search, selectedCategory, maxPrice, isEggless, sort, page, limit]);
+    return () => {
+      isCurrent = false; // a newer search replaced this one
+    };
+  }, [search, selectedCategory, selectedSeller, minPrice, maxPrice, showUnavailable, isEggless, sort, page, limit]);
+
+  const sellerName = sellers.find((s) => s._id === selectedSeller)?.bakeryName || 'Selected seller';
+  const hasFilters =
+    selectedCategory !== 'all' ||
+    selectedSeller !== 'all' ||
+    Number(minPrice) > 0 ||
+    Number(maxPrice) < 6000 ||
+    showUnavailable ||
+    isEggless;
 
   // Helper to update filters: resets page to 1
   const updateFilter = (updates) => {
@@ -135,7 +165,7 @@ const BrowseItems = () => {
     nextParams.set('page', '1');
 
     Object.entries(updates).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === '' || value === 'all' || (key === 'maxPrice' && Number(value) >= 6000) || (key === 'isEggless' && !value)) {
+      if (value === undefined || value === null || value === '' || value === 'all' || (key === 'maxPrice' && Number(value) >= 6000) || (key === 'minPrice' && !(Number(value) > 0)) || (key === 'isEggless' && !value)) {
         nextParams.delete(key);
       } else {
         nextParams.set(key, String(value));
@@ -248,8 +278,15 @@ const BrowseItems = () => {
             categories={categories}
             selectedCategory={selectedCategory}
             onSelectCategory={(cat) => updateFilter({ category: cat })}
+            sellers={sellers}
+            selectedSeller={selectedSeller}
+            onSelectSeller={(id) => updateFilter({ seller: id })}
+            minPrice={minPrice}
+            onChangeMinPrice={(p) => updateFilter({ minPrice: p })}
             maxPrice={maxPrice}
             onChangeMaxPrice={(p) => updateFilter({ maxPrice: p })}
+            showUnavailable={showUnavailable}
+            onToggleUnavailable={(val) => updateFilter({ availability: val ? 'include' : '' })}
             isEggless={isEggless}
             onToggleEggless={(val) => updateFilter({ isEggless: val })}
             onResetFilters={handleResetFilters}
@@ -268,7 +305,7 @@ const BrowseItems = () => {
               <SlidersHorizontal className="w-4 h-4 text-caramel" />
               <span>Filter items</span>
             </div>
-            {(selectedCategory !== 'all' || Number(maxPrice) < 6000 || isEggless) && (
+            {hasFilters && (
               <span className="w-2 h-2 rounded-full bg-caramel"></span>
             )}
           </motion.button>
@@ -289,8 +326,15 @@ const BrowseItems = () => {
                     updateFilter({ category: cat });
                     setIsMobileFilterOpen(false);
                   }}
+                  sellers={sellers}
+                  selectedSeller={selectedSeller}
+                  onSelectSeller={(id) => updateFilter({ seller: id })}
+                  minPrice={minPrice}
+                  onChangeMinPrice={(p) => updateFilter({ minPrice: p })}
                   maxPrice={maxPrice}
                   onChangeMaxPrice={(p) => updateFilter({ maxPrice: p })}
+                  showUnavailable={showUnavailable}
+                  onToggleUnavailable={(val) => updateFilter({ availability: val ? 'include' : '' })}
                   isEggless={isEggless}
                   onToggleEggless={(val) => updateFilter({ isEggless: val })}
                   onResetFilters={handleResetFilters}
@@ -348,7 +392,7 @@ const BrowseItems = () => {
           </div>
 
           {/* Active Filter Pills with Animated Entrance */}
-          {(selectedCategory !== 'all' || Number(maxPrice) < 6000 || isEggless || search) && (
+          {(hasFilters || search) && (
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="text-bakery-500">Active filters:</span>
 
@@ -376,6 +420,33 @@ const BrowseItems = () => {
                     <X className="w-3 h-3" />
                   </button>
                 </motion.span>
+              )}
+
+              {selectedSeller !== 'all' && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-bakery-100 text-chocolate font-medium border border-bakery-200">
+                  <span>Seller: {sellerName}</span>
+                  <button type="button" aria-label="Remove filter" onClick={() => updateFilter({ seller: 'all' })} className="hover:text-strawberry">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+
+              {Number(minPrice) > 0 && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-bakery-100 text-chocolate font-medium border border-bakery-200">
+                  <span>From Rs. {Number(minPrice).toLocaleString()}</span>
+                  <button type="button" aria-label="Remove filter" onClick={() => updateFilter({ minPrice: '' })} className="hover:text-strawberry">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+
+              {showUnavailable && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-bakery-100 text-chocolate font-medium border border-bakery-200">
+                  <span>Including unavailable</span>
+                  <button type="button" aria-label="Remove filter" onClick={() => updateFilter({ availability: '' })} className="hover:text-strawberry">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
               )}
 
               {Number(maxPrice) < 6000 && (
@@ -429,10 +500,10 @@ const BrowseItems = () => {
             >
               <ShoppingBag className="w-10 h-10 text-bakery-300 mx-auto mb-2" />
               <h3 className="text-base font-serif font-bold text-chocolate mb-1">
-                No items found
+                {loadError ? 'Something went wrong' : 'No items found'}
               </h3>
               <p className="text-xs text-bakery-600 max-w-sm mx-auto mb-4">
-                No items match your selected filters. Try removing some filters or searching for something else.
+                {loadError || 'No items found. Try changing your search or filters'}
               </p>
               <motion.button
                 whileHover={{ scale: 1.03 }}

@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { Wallet } from '../models/Wallet.js';
 
 /**
@@ -101,6 +102,7 @@ export const debitWallet = async ({
   await getOrCreateWallet(userId);
 
   const tx = {
+    _id: new mongoose.Types.ObjectId(),
     transactionId: generateTransactionId(),
     type: 'debit',
     amount: numericAmount,
@@ -135,3 +137,16 @@ export const debitWallet = async ({
 
   return { wallet: updatedWallet, transaction: tx };
 };
+
+/**
+ * Takes back a payment whose order could not be created: the money returns and the entry disappears,
+ * so the wallet looks as if nothing happened (SRS 4.16 and 4.26).
+ */
+export const undoDebit = ({ userId, transaction }) =>
+  Wallet.updateOne(
+    { user: userId, 'transactions._id': transaction._id },
+    {
+      $inc: { balance: transaction.amount },
+      $pull: { transactions: { _id: transaction._id } }
+    }
+  );

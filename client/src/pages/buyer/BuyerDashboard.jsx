@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
+import { useLiveAlert } from '../../hooks/useLiveAlert';
 import {
   User,
   Mail,
@@ -73,16 +74,16 @@ const BuyerDashboard = () => {
     }
   };
 
-  const fetchOrders = async () => {
+  const fetchOrders = async ({ quiet = false } = {}) => {
     try {
-      setIsLoadingOrders(true);
+      if (!quiet) setIsLoadingOrders(true);
       setOrdersError('');
       const res = await api.get('/orders/my-orders');
       if (res.data?.success) {
         setOrders(res.data.orders || []);
       }
     } catch (err) {
-      setOrdersError('Unable to load orders. Please try again.');
+      if (!quiet) setOrdersError('Unable to load orders. Please try again.');
     } finally {
       setIsLoadingOrders(false);
     }
@@ -92,6 +93,8 @@ const BuyerDashboard = () => {
     fetchOrders();
     fetchFollowedSellers();
   }, []);
+
+  useLiveAlert(() => fetchOrders({ quiet: true }));
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();

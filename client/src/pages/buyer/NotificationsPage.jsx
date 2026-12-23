@@ -73,6 +73,16 @@ const NotificationsPage = () => {
     fetchNotifications();
   }, [fetchNotifications]);
 
+  // Add notifications that arrive while the page is open
+  useEffect(() => {
+    const addNew = ({ detail }) => {
+      setNotifications((prev) => (prev.some((n) => n._id === detail._id) ? prev : [detail, ...prev]));
+      setUnreadCount((count) => count + 1);
+    };
+    window.addEventListener('notifications:new', addNew);
+    return () => window.removeEventListener('notifications:new', addNew);
+  }, []);
+
   const markAllRead = async () => {
     try {
       const res = await api.patch('/notifications/read-all');

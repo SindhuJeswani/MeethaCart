@@ -25,6 +25,7 @@ const Footer = () => {
     '/login',
     '/register',
     '/verify-otp',
+    '/complete-profile',
     '/forgot-password',
     '/reset-password'
   ].includes(location.pathname);

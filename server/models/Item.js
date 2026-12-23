@@ -95,6 +95,11 @@ const itemSchema = new mongoose.Schema(
     reviewedAt: {
       type: Date,
       default: null
+    },
+    // Has been live before, so followers hear "updated" instead of "new"
+    wasPublished: {
+      type: Boolean,
+      default: false
     }
   },
   {

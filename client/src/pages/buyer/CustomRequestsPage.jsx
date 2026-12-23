@@ -2,8 +2,11 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
+import { useLiveAlert } from '../../hooks/useLiveAlert';
+import { imageUrl } from '../../utils/imageUrl';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useSettings } from '../../context/SettingsContext';
 import {
   Sparkles,
   PlusCircle,
@@ -22,11 +25,31 @@ import {
 } from 'lucide-react';
 import { buttonTap, fadeUp } from '../../animations/motion';
 
-const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '');
-const resolveImg = (src) => (!src ? '' : src.startsWith('http') ? src : `${API_BASE}${src}`);
+const DAY = 24 * 60 * 60 * 1000;
+
+/** The value a datetime-local field expects, in the user's own time zone. */
+const toFieldValue = (value) => {
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+
+/** Returns the first problem of a request form in SRS wording, or an empty string. */
+const findRequestProblem = ({ title, description, occasion, size, flavor, budget, requiredDate, biddingDeadline }) => {
+  if (!title.trim()) return 'Please enter a title';
+  if (!description.trim()) return 'Please describe your request';
+  if (!occasion.trim() || !size.trim() || !flavor.trim()) return 'Please fill in occasion, size and flavor';
+  if (String(budget ?? '').trim() && !(Number(budget) > 0)) return 'Budget must be a positive number';
+  const required = new Date(requiredDate);
+  const deadline = new Date(biddingDeadline);
+  if (!(required > new Date())) return 'Required date must be a future date';
+  if (!(deadline > new Date())) return 'Deadline must be a future date';
+  if (deadline > required) return 'Bidding deadline must be before the required delivery date';
+  return '';
+};
 
 const CustomRequestsPage = () => {
   const { user } = useAuth();
+  const { defaultBiddingDays } = useSettings();
   const toast = useToast();
   const navigate = useNavigate();
 
@@ -59,15 +82,15 @@ const CustomRequestsPage = () => {
   const [editModal, setEditModal] = useState(null);
   const [editSaving, setEditSaving] = useState(false);
 
-  const fetchRequests = useCallback(async () => {
+  const fetchRequests = useCallback(async ({ quiet = false } = {}) => {
     try {
-      setIsLoading(true);
+      if (!quiet) setIsLoading(true);
       const res = await api.get('/custom-requests/my-requests');
       if (res.data?.success) {
         setRequests(res.data.requests || []);
       }
     } catch {
-      toast.error('Unable to load your custom requests.');
+      if (!quiet) toast.error('Unable to load your custom requests.');
     } finally {
       setIsLoading(false);
     }
@@ -76,6 +99,8 @@ const CustomRequestsPage = () => {
   useEffect(() => {
     fetchRequests();
   }, [fetchRequests]);
+
+  useLiveAlert(() => fetchRequests({ quiet: true }));
 
   useEffect(() => {
     if (!acceptModal) return;
@@ -91,30 +116,18 @@ const CustomRequestsPage = () => {
     e.preventDefault();
     setFormError('');
 
-    if (!title.trim() || !description.trim() || !occasion.trim() || !size.trim() || !flavor.trim()) {
-      setFormError('Please fill in all required fields.');
-      return;
-    }
-
-    const numBudget = Number(budget);
-    if (!Number.isFinite(numBudget) || numBudget <= 0) {
-      setFormError('Budget must be a positive number.');
-      return;
-    }
-
-    const now = new Date();
-    const reqD = new Date(requiredDate);
-    const deadD = new Date(biddingDeadline);
-    if (Number.isNaN(reqD.getTime()) || reqD <= now) {
-      setFormError('Required date must be a future date.');
-      return;
-    }
-    if (Number.isNaN(deadD.getTime()) || deadD <= now) {
-      setFormError('Deadline must be a future date.');
-      return;
-    }
-    if (deadD > reqD) {
-      setFormError('Bidding deadline must be before the required delivery date.');
+    const problem = findRequestProblem({
+      title,
+      description,
+      occasion,
+      size,
+      flavor,
+      budget,
+      requiredDate,
+      biddingDeadline
+    });
+    if (problem) {
+      setFormError(problem);
       return;
     }
 
@@ -126,9 +139,9 @@ const CustomRequestsPage = () => {
       fd.append('occasion', occasion.trim());
       fd.append('size', size.trim());
       fd.append('flavor', flavor.trim());
-      fd.append('budget', String(Math.round(numBudget)));
-      fd.append('requiredDate', requiredDate);
-      fd.append('biddingDeadline', biddingDeadline);
+      fd.append('budget', budget);
+      fd.append('requiredDate', new Date(requiredDate).toISOString());
+      fd.append('biddingDeadline', new Date(biddingDeadline).toISOString());
       images.forEach((file) => fd.append('images', file));
 
       const res = await api.post('/custom-requests', fd, {
@@ -156,6 +169,13 @@ const CustomRequestsPage = () => {
     }
   };
 
+  const toggleCreateForm = () => {
+    if (!showCreateForm && !biddingDeadline) {
+      setBiddingDeadline(toFieldValue(Date.now() + defaultBiddingDays * DAY));
+    }
+    setShowCreateForm(!showCreateForm);
+  };
+
   const handleCloseRequest = async (id) => {
     try {
       const res = await api.patch(`/custom-requests/${id}/close`);
@@ -171,6 +191,11 @@ const CustomRequestsPage = () => {
   const handleSaveEdit = async (e) => {
     e.preventDefault();
     if (!editModal) return;
+    const problem = findRequestProblem(editModal);
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
     try {
       setEditSaving(true);
       const res = await api.patch(`/custom-requests/${editModal._id}`, {
@@ -179,7 +204,9 @@ const CustomRequestsPage = () => {
         occasion: editModal.occasion,
         size: editModal.size,
         flavor: editModal.flavor,
-        budget: Number(editModal.budget)
+        budget: editModal.budget,
+        requiredDate: new Date(editModal.requiredDate).toISOString(),
+        biddingDeadline: new Date(editModal.biddingDeadline).toISOString()
       });
       if (res.data?.success) {
         toast.success('Request updated.');
@@ -254,7 +281,7 @@ const CustomRequestsPage = () => {
             whileHover={{ scale: 1.02 }}
             whileTap={buttonTap}
             type="button"
-            onClick={() => setShowCreateForm((v) => !v)}
+            onClick={toggleCreateForm}
             className="btn-primary text-xs py-2 px-4 inline-flex items-center gap-1.5"
           >
             <PlusCircle className="w-4 h-4" />
@@ -271,6 +298,7 @@ const CustomRequestsPage = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             onSubmit={handleCreateRequest}
+            noValidate
             className="bg-white rounded-2xl border border-bakery-200 p-6 shadow-warm space-y-4"
           >
             <h2 className="font-serif font-bold text-lg text-chocolate border-b border-bakery-100 pb-2">
@@ -343,7 +371,7 @@ const CustomRequestsPage = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-bakery-700 mb-1">
-                  Target Budget (PKR) <span className="text-red-500">*</span>
+                  Target Budget (PKR) <span className="text-bakery-400 font-normal">(optional)</span>
                 </label>
                 <input
                   type="number"
@@ -352,7 +380,6 @@ const CustomRequestsPage = () => {
                   onChange={(e) => setBudget(e.target.value)}
                   placeholder="e.g. 5000"
                   className="input-bakery text-xs"
-                  required
                 />
               </div>
 
@@ -474,7 +501,7 @@ const CustomRequestsPage = () => {
                     <span><strong>Occasion:</strong> {req.occasion}</span>
                     <span><strong>Size:</strong> {req.size}</span>
                     <span><strong>Flavor:</strong> {req.flavor}</span>
-                    <span><strong>Budget:</strong> Rs. {req.budget?.toLocaleString()}</span>
+                    <span><strong>Budget:</strong> {req.budget ? `Rs. ${req.budget.toLocaleString()}` : 'Open'}</span>
                   </div>
                   <div className="flex flex-wrap gap-3 text-[11px] text-bakery-500">
                     <span className="inline-flex items-center gap-1">
@@ -491,7 +518,14 @@ const CustomRequestsPage = () => {
                     <>
                       <button
                         type="button"
-                        onClick={() => setEditModal({ ...req })}
+                        onClick={() =>
+                          setEditModal({
+                            ...req,
+                            budget: req.budget ?? '',
+                            requiredDate: toFieldValue(req.requiredDate),
+                            biddingDeadline: toFieldValue(req.biddingDeadline)
+                          })
+                        }
                         className="btn-secondary text-xs py-1.5 px-3 inline-flex items-center gap-1"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
@@ -525,7 +559,7 @@ const CustomRequestsPage = () => {
                   {req.referenceImages.map((img, i) => (
                     <img
                       key={i}
-                      src={resolveImg(img)}
+                      src={imageUrl(img)}
                       alt={`Reference ${i + 1}`}
                       className="w-20 h-20 object-cover rounded-xl border border-bakery-200"
                     />
@@ -576,7 +610,7 @@ const CustomRequestsPage = () => {
                               {bid.images.map((img, idx) => (
                                 <img
                                   key={idx}
-                                  src={resolveImg(img)}
+                                  src={imageUrl(img)}
                                   alt="Bid sample"
                                   className="w-12 h-12 object-cover rounded-lg border border-bakery-200"
                                 />
@@ -725,39 +759,91 @@ const CustomRequestsPage = () => {
               exit={{ scale: 0.95, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleSaveEdit}
-              className="bg-white rounded-2xl border border-bakery-200 p-6 max-w-md w-full space-y-3 shadow-warm"
+              noValidate
+              className="bg-white rounded-2xl border border-bakery-200 p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto space-y-3 shadow-warm"
             >
               <h3 className="font-serif font-bold text-lg text-chocolate">Edit Open Request</h3>
-              <input
-                type="text"
-                value={editModal.title}
-                onChange={(e) => setEditModal({ ...editModal, title: e.target.value })}
-                className="input-bakery text-xs"
-                required
-              />
-              <textarea
-                rows={3}
-                value={editModal.description}
-                onChange={(e) => setEditModal({ ...editModal, description: e.target.value })}
-                className="input-bakery text-xs"
-                required
-              />
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  value={editModal.size}
-                  onChange={(e) => setEditModal({ ...editModal, size: e.target.value })}
+                <div>
+                  <label htmlFor="edit-title" className="block text-xs font-semibold text-bakery-700 mb-1">Title</label>
+                  <input
+                    id="edit-title"
+                    value={editModal.title}
+                    onChange={(e) => setEditModal({ ...editModal, title: e.target.value })}
+                    className="input-bakery text-xs"
+                    type="text"
+                  />
+                </div>
+              <div>
+                <label htmlFor="edit-description" className="block text-xs font-semibold text-bakery-700 mb-1">Description</label>
+                <textarea
+                  id="edit-description"
+                  rows={3}
+                  value={editModal.description}
+                  onChange={(e) => setEditModal({ ...editModal, description: e.target.value })}
                   className="input-bakery text-xs"
-                  required
                 />
-                <input
-                  type="number"
-                  min="1"
-                  value={editModal.budget}
-                  onChange={(e) => setEditModal({ ...editModal, budget: e.target.value })}
-                  className="input-bakery text-xs"
-                  required
-                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="edit-occasion" className="block text-xs font-semibold text-bakery-700 mb-1">Occasion</label>
+                  <input
+                    id="edit-occasion"
+                    value={editModal.occasion}
+                    onChange={(e) => setEditModal({ ...editModal, occasion: e.target.value })}
+                    className="input-bakery text-xs"
+                    type="text"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="edit-size" className="block text-xs font-semibold text-bakery-700 mb-1">Size / Servings</label>
+                  <input
+                    id="edit-size"
+                    value={editModal.size}
+                    onChange={(e) => setEditModal({ ...editModal, size: e.target.value })}
+                    className="input-bakery text-xs"
+                    type="text"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="edit-flavor" className="block text-xs font-semibold text-bakery-700 mb-1">Flavor</label>
+                  <input
+                    id="edit-flavor"
+                    value={editModal.flavor}
+                    onChange={(e) => setEditModal({ ...editModal, flavor: e.target.value })}
+                    className="input-bakery text-xs"
+                    type="text"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="edit-budget" className="block text-xs font-semibold text-bakery-700 mb-1">Budget (PKR, optional)</label>
+                  <input
+                    id="edit-budget"
+                    value={editModal.budget}
+                    onChange={(e) => setEditModal({ ...editModal, budget: e.target.value })}
+                    className="input-bakery text-xs"
+                    type="number" min="1"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="edit-required-date" className="block text-xs font-semibold text-bakery-700 mb-1">Required delivery date</label>
+                  <input
+                    id="edit-required-date"
+                    value={editModal.requiredDate}
+                    onChange={(e) => setEditModal({ ...editModal, requiredDate: e.target.value })}
+                    className="input-bakery text-xs"
+                    type="datetime-local"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="edit-deadline" className="block text-xs font-semibold text-bakery-700 mb-1">Bidding deadline</label>
+                  <input
+                    id="edit-deadline"
+                    value={editModal.biddingDeadline}
+                    onChange={(e) => setEditModal({ ...editModal, biddingDeadline: e.target.value })}
+                    className="input-bakery text-xs"
+                    type="datetime-local"
+                  />
+                </div>
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setEditModal(null)} className="btn-secondary text-xs py-2 px-4">

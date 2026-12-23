@@ -49,4 +49,10 @@ const bidSchema = new mongoose.Schema(
   }
 );
 
+// SRS 4.25: only one active bid per seller per request
+bidSchema.index(
+  { request: 1, seller: 1 },
+  { unique: true, partialFilterExpression: { status: 'Active' } }
+);
+
 export const Bid = mongoose.model('Bid', bidSchema);

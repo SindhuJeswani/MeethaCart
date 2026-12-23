@@ -140,7 +140,7 @@ const AdminModeration = () => {
                     <h3 className="font-bold text-sm text-chocolate">{r.title}</h3>
                     <p className="text-xs text-bakery-600">{r.description}</p>
                     <p className="text-[11px] text-bakery-500">
-                      Buyer: {r.buyer?.name} ({r.buyer?.email}) · Budget: Rs. {r.budget?.toLocaleString()} · Status: {r.status}
+                      Buyer: {r.buyer?.name} ({r.buyer?.email}) · Budget: {r.budget ? `Rs. ${r.budget.toLocaleString()}` : 'Open'} · Status: {r.status}
                     </p>
                   </div>
                   <button

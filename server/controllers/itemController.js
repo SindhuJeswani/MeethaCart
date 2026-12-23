@@ -1,4 +1,4 @@
-import jwt from 'jsonwebtoken';
+import { authenticateSession } from '../middleware/authMiddleware.js';
 import { User } from '../models/User.js';
 import { Item } from '../models/Item.js';
 import { Category } from '../models/Category.js';
@@ -18,12 +18,17 @@ export const getItems = async (req, res) => {
       maxPrice,
       seller,
       isEggless,
+      availability,
       sort,
       page = 1,
       limit = 12
     } = req.query;
 
-    const query = { isAvailable: true, approvalStatus: 'Approved', stock: { $gt: 0 } };
+    // Only orderable items by default; availability=all also lists paused and sold-out ones
+    const query = {
+      approvalStatus: 'Approved',
+      ...(availability !== 'all' && { isAvailable: true, stock: { $gt: 0 } })
+    };
 
     // 1. Keyword search (matches item title, description, or seller name)
     if (search && search.trim()) {
@@ -180,14 +185,9 @@ export const getItemById = async (req, res) => {
       let isAuthorized = false;
       if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
         try {
-          const token = req.headers.authorization.split(' ')[1];
-          const decoded = jwt.verify(token, process.env.JWT_SECRET || 'meethacart_jwt_secret');
-          const user = await User.findById(decoded.id);
-          if (user) {
-            if (user.role === 'admin' || user._id.toString() === item.seller?._id?.toString()) {
-              isAuthorized = true;
-            }
-          }
+          const user = await authenticateSession(req.headers.authorization.split(' ')[1]);
+          isAuthorized =
+            user.role === 'admin' || user._id.toString() === item.seller?._id?.toString();
         } catch (e) {
           // Token invalid or expired
         }
@@ -535,6 +535,7 @@ export const updateItem = async (req, res) => {
 
     // Requirement 7: Every item write by a seller resets approvalStatus to "Pending"
     if (req.user.role === 'seller') {
+      if (item.approvalStatus === 'Approved') item.wasPublished = true;
       item.approvalStatus = 'Pending';
       item.rejectionReason = null;
       item.reviewedBy = null;

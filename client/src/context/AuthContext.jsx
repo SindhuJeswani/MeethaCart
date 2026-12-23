@@ -10,6 +10,8 @@ export const AuthProvider = ({ children }) => {
   });
   const [token, setToken] = useState(() => localStorage.getItem('meethacart_token') || null);
   const [isLoading, setIsLoading] = useState(true);
+  // Why the session ended without the user asking for it; shown once by the navigation bar
+  const [signOutNotice, setSignOutNotice] = useState('');
 
   // Tracks pending 2FA or Signup OTP step across route reloads
   const [pendingAuth, setPendingAuth] = useState(() => {
@@ -46,7 +48,10 @@ export const AuthProvider = ({ children }) => {
 
   // Listen for global logout events from API interceptor
   useEffect(() => {
-    const handleForceLogout = () => logout();
+    const handleForceLogout = (event) => {
+      logout();
+      setSignOutNotice(event.detail || '');
+    };
     window.addEventListener('auth:logout', handleForceLogout);
     return () => window.removeEventListener('auth:logout', handleForceLogout);
   }, []);
@@ -63,8 +68,9 @@ export const AuthProvider = ({ children }) => {
             localStorage.setItem('meethacart_user', JSON.stringify(res.data.user));
           }
         } catch (err) {
-          console.warn('[AuthContext] Session invalid:', err.message);
-          logout();
+          // Stay signed in when the server is only out of reach
+          console.warn('[AuthContext] Session not confirmed:', err.message);
+          if ([401, 403, 404].includes(err.response?.status)) logout();
         }
       }
       setIsLoading(false);
@@ -85,16 +91,6 @@ export const AuthProvider = ({ children }) => {
     throw new Error(res.data?.message || 'Login failed.');
   };
 
-  // Step 2 of Login (Verify 2FA OTP)
-  const verifyLoginOtp = async (email, otp) => {
-    const res = await api.post('/auth/verify-login-otp', { email, otp });
-    if (res.data?.success) {
-      saveSession(res.data.token, res.data.user);
-      return res.data;
-    }
-    throw new Error(res.data?.message || 'OTP verification failed.');
-  };
-
   // Step 1 of Register
   const register = async (formData) => {
     const res = await api.post('/auth/register', formData);
@@ -112,11 +108,21 @@ export const AuthProvider = ({ children }) => {
     throw new Error(res.data?.message || 'Registration failed.');
   };
 
+  // Remembers the pass that opens the profile completion step (it is not a session)
+  const startOnboarding = ({ onboardingToken, user: newUser }) =>
+    setPendingAuth({
+      email: newUser.email,
+      role: newUser.role,
+      bakeryName: newUser.bakeryName,
+      purpose: 'complete_profile',
+      onboardingToken
+    });
+
   // Step 2 of Register (Verify Signup OTP)
   const verifySignupOtp = async (email, otp) => {
     const res = await api.post('/auth/verify-otp', { email, otp });
     if (res.data?.success) {
-      saveSession(res.data.token, res.data.user);
+      startOnboarding(res.data);
       return res.data;
     }
     throw new Error(res.data?.message || 'Verification failed.');
@@ -156,8 +162,10 @@ export const AuthProvider = ({ children }) => {
         isLoading,
         pendingAuth,
         setPendingAuth,
+        startOnboarding,
+        signOutNotice,
+        setSignOutNotice,
         login,
-        verifyLoginOtp,
         register,
         verifySignupOtp,
         resendOtp,

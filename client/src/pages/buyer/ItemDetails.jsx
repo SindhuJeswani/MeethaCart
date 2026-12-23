@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
+import { imageUrl } from '../../utils/imageUrl';
 import ItemCard from '../../components/items/ItemCard';
 import fallbackImg from '../../assets/fallback-item.jpg';
 import {
@@ -171,10 +172,7 @@ const ItemDetails = () => {
 
   const resolveImageUrl = (img) => {
     if (!img) return fallbackImg;
-    if (img.startsWith('http://') || img.startsWith('https://')) return img;
-    if (img.startsWith('/uploads/')) return `http://localhost:5000${img}`;
-    if (img.startsWith('uploads/')) return `http://localhost:5000/${img}`;
-    return img;
+    return imageUrl(img);
   };
 
   const rawImages = (item.images && item.images.length > 0)

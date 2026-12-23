@@ -1,10 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
-import api from '../../services/api';
+import CategoryPicker from '../../components/auth/CategoryPicker';
+import { imageUrl } from '../../utils/imageUrl';
 import {
   Store,
+  User,
+  Languages,
+  ImagePlus,
   Phone,
   MapPin,
   Save,
@@ -20,12 +24,17 @@ import {
 import { fadeUp, buttonTap, TIMING, EASING } from '../../animations/motion';
 
 const SellerDashboard = () => {
-  const { user, updateUser } = useAuth();
+  const { user, updateProfile } = useAuth();
 
+  const [name, setName] = useState(user?.name || '');
+  const [preferredLanguage, setPreferredLanguage] = useState(user?.preferredLanguage || 'English');
+  const [bakeryCategories, setBakeryCategories] = useState(user?.bakeryCategories || []);
+  const [logo, setLogo] = useState(null);
+  const [logoPreview, setLogoPreview] = useState('');
   const [bakeryName, setBakeryName] = useState(user?.bakeryName || '');
   const [bio, setBio] = useState(user?.bio || '');
   const [phone, setPhone] = useState(user?.phone || '');
-  const [address, setAddress] = useState(user?.address || '');
+  const [address, setAddress] = useState(user?.storeAddress || user?.address || '');
 
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -35,6 +44,16 @@ const SellerDashboard = () => {
   const isPending = user?.sellerStatus === 'pending';
   const isBlocked = user?.sellerStatus === 'blocked';
 
+  useEffect(() => {
+    if (!logo) {
+      setLogoPreview('');
+      return undefined;
+    }
+    const url = URL.createObjectURL(logo);
+    setLogoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [logo]);
+
   const handleSave = async (e) => {
     e.preventDefault();
     setIsSaving(true);
@@ -42,15 +61,19 @@ const SellerDashboard = () => {
     setError('');
 
     try {
-      const res = await api.put('/users/profile', {
-        bakeryName: bakeryName.trim(),
-        bio: bio.trim(),
-        phone: phone.trim(),
-        address: address.trim()
-      });
+      const form = new FormData();
+      form.append('name', name.trim());
+      form.append('bakeryName', bakeryName.trim());
+      form.append('bio', bio.trim());
+      form.append('phone', phone.trim());
+      form.append('storeAddress', address.trim());
+      form.append('preferredLanguage', preferredLanguage);
+      form.append('bakeryCategories', JSON.stringify(bakeryCategories));
+      if (logo) form.append('logo', logo);
 
-      if (res.data?.success) {
-        updateUser(res.data.user);
+      const res = await updateProfile(form);
+      if (res?.success) {
+        setLogo(null);
         setSavedSuccess(true);
         setTimeout(() => setSavedSuccess(false), 3000);
       }
@@ -73,7 +96,11 @@ const SellerDashboard = () => {
       >
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 rounded-2xl bg-caramel/20 text-caramel-light font-serif font-bold text-2xl flex items-center justify-center border border-caramel/40 shadow-xs uppercase">
-            {user?.bakeryName?.charAt(0) || user?.name?.charAt(0) || 'S'}
+            {user?.avatar ? (
+              <img src={imageUrl(user.avatar)} alt="" className="w-full h-full rounded-2xl object-cover" />
+            ) : (
+              user?.bakeryName?.charAt(0) || user?.name?.charAt(0) || 'S'
+            )}
           </div>
           <div>
             <div className="flex items-center gap-2 mb-1">
@@ -185,7 +212,42 @@ const SellerDashboard = () => {
             )}
           </AnimatePresence>
 
-          <form onSubmit={handleSave} className="space-y-4">
+          <form onSubmit={handleSave} noValidate className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="seller-name" className="block text-xs font-semibold uppercase tracking-wider text-bakery-700 mb-1.5">
+                  Your Name <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <User className="w-4 h-4 text-bakery-400 absolute left-3.5 top-3.5" />
+                  <input
+                    id="seller-name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="input-bakery pl-10"
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="seller-language" className="block text-xs font-semibold uppercase tracking-wider text-bakery-700 mb-1.5">
+                  Preferred Language <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <Languages className="w-4 h-4 text-bakery-400 absolute left-3.5 top-3.5" />
+                  <select
+                    id="seller-language"
+                    value={preferredLanguage}
+                    onChange={(e) => setPreferredLanguage(e.target.value)}
+                    className="input-bakery pl-10"
+                  >
+                    <option value="English">English</option>
+                    <option value="Urdu">Urdu (اردو)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-bakery-700 mb-1.5">
                 Bakery Brand Name <span className="text-red-500">*</span>
@@ -248,6 +310,34 @@ const SellerDashboard = () => {
                   className="input-bakery pl-10"
                 />
               </div>
+            </div>
+
+            <CategoryPicker chosen={bakeryCategories} onChange={setBakeryCategories} required={false} />
+
+            <div>
+              <span className="block text-xs font-semibold uppercase tracking-wider text-bakery-700 mb-1.5">
+                Store Logo <span className="text-xs text-bakery-400 font-normal lowercase">(optional)</span>
+              </span>
+              <label className="flex items-center gap-3 p-3 rounded-xl border border-dashed border-bakery-300 hover:bg-bakery-50 cursor-pointer focus-within:ring-2 focus-within:ring-caramel">
+                {logoPreview || user?.avatar ? (
+                  <img
+                    src={logoPreview || imageUrl(user.avatar)}
+                    alt="Store logo"
+                    className="w-12 h-12 rounded-lg object-cover"
+                  />
+                ) : (
+                  <ImagePlus className="w-5 h-5 text-caramel" />
+                )}
+                <span className="text-xs font-medium text-bakery-700 truncate">
+                  {logo ? logo.name : 'Choose a JPG, PNG or WebP picture'}
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => setLogo(e.target.files?.[0] || null)}
+                  className="sr-only"
+                />
+              </label>
             </div>
 
             <div className="pt-2">

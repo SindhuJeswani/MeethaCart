@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
+import { imageUrl } from '../../utils/imageUrl';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import fallbackImg from '../../assets/fallback-item.jpg';
@@ -93,10 +94,7 @@ const SellerItems = () => {
 
   const getThumbnail = (img) => {
     if (!img) return fallbackImg;
-    if (img.startsWith('http://') || img.startsWith('https://') || img.startsWith('data:')) return img;
-    if (img.startsWith('/uploads/')) return `http://localhost:5000${img}`;
-    if (img.startsWith('uploads/')) return `http://localhost:5000/${img}`;
-    return img;
+    return imageUrl(img);
   };
 
   return (

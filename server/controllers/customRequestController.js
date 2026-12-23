@@ -3,8 +3,12 @@ import { Bid } from '../models/Bid.js';
 import { Order } from '../models/Order.js';
 import { User } from '../models/User.js';
 import { ORDER_STATUS, PAYMENT_METHOD, PAYMENT_STATUS } from '../config/orderConstants.js';
-import { getOrCreateWallet, debitWallet } from '../services/walletService.js';
+import { debitWallet, undoDebit } from '../services/walletService.js';
 import { createNotification, notifyMany } from '../services/notificationService.js';
+import { closeExpiredRequests, releaseOpenBids } from '../services/customRequestService.js';
+import { getSettings } from '../services/settingsService.js';
+import { allOrNothing, UserFacingError } from '../utils/allOrNothing.js';
+import { isBlocked } from '../utils/accountStatus.js';
 
 const generateOrderNumber = () => {
   const timestamp = Date.now().toString().slice(-4);
@@ -12,17 +16,50 @@ const generateOrderNumber = () => {
   return `MC-${timestamp}-${random}`;
 };
 
-/**
- * Automatically close any open requests whose bidding deadline has passed (SRS 4.24 Req 6)
- */
-export const closeExpiredRequests = async () => {
-  await CustomRequest.updateMany(
-    {
-      status: 'Open',
-      biddingDeadline: { $lt: new Date() }
-    },
-    { $set: { status: 'Closed' } }
-  );
+const DAY = 24 * 60 * 60 * 1000;
+
+const sendRequestError = (res, error, fallback) => {
+  if (error instanceof UserFacingError) {
+    return res.status(error.status).json({ success: false, message: error.message });
+  }
+  console.error('[Custom Request Error]:', error);
+  return res.status(500).json({ success: false, message: fallback });
+};
+
+const REQUIRED_TEXT = {
+  title: 'Please enter a title',
+  description: 'Please describe your request',
+  occasion: 'Please enter the occasion',
+  size: 'Please enter the size or number of servings',
+  flavor: 'Please enter a flavor'
+};
+
+const readText = (field, value) => {
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!text) throw new UserFacingError(REQUIRED_TEXT[field]);
+  return text;
+};
+
+/** The budget is optional (SRS 4.24); when given it must be a positive number. */
+const readBudget = (value) => {
+  if (value === undefined || value === null || String(value).trim() === '') return null;
+  const amount = Math.round(Number(value));
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new UserFacingError('Budget must be a positive number');
+  }
+  return amount;
+};
+
+const readFutureDate = (value, message) => {
+  const date = new Date(value);
+  if (!value || Number.isNaN(date.getTime()) || date <= new Date()) throw new UserFacingError(message);
+  return date;
+};
+
+const checkDateOrder = (biddingDeadline, requiredDate) => {
+  if (biddingDeadline > requiredDate) {
+    throw new UserFacingError('Bidding deadline must be before the required delivery date');
+  }
 };
 
 /**
@@ -32,56 +69,22 @@ export const closeExpiredRequests = async () => {
  */
 export const createCustomRequest = async (req, res) => {
   try {
-    const {
-      title,
-      description,
-      occasion,
-      size,
-      flavor,
-      budget,
-      requiredDate,
-      biddingDeadline
-    } = req.body;
+    const { body } = req;
+    const text = Object.fromEntries(
+      Object.keys(REQUIRED_TEXT).map((field) => [field, readText(field, body[field])])
+    );
+    const budget = readBudget(body.budget);
+    const requiredDate = readFutureDate(body.requiredDate, 'Required date must be a future date');
 
-    if (!title?.trim() || !description?.trim() || !occasion?.trim() || !size?.trim() || !flavor?.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: 'Please fill in all required fields (title, description, occasion, size, flavor).'
-      });
+    // Without a deadline the admin's default bidding period applies (SRS 4.34).
+    let biddingDeadline;
+    if (body.biddingDeadline) {
+      biddingDeadline = readFutureDate(body.biddingDeadline, 'Deadline must be a future date');
+    } else {
+      const { defaultBiddingDays } = await getSettings();
+      biddingDeadline = new Date(Math.min(Date.now() + defaultBiddingDays * DAY, requiredDate.getTime()));
     }
-
-    const numericBudget = Number(budget);
-    if (!Number.isFinite(numericBudget) || numericBudget <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Budget must be a positive number'
-      });
-    }
-
-    const reqDate = new Date(requiredDate);
-    const deadlineDate = new Date(biddingDeadline);
-    const now = new Date();
-
-    if (Number.isNaN(reqDate.getTime()) || reqDate <= now) {
-      return res.status(400).json({
-        success: false,
-        message: 'Required date must be a future date'
-      });
-    }
-
-    if (Number.isNaN(deadlineDate.getTime()) || deadlineDate <= now) {
-      return res.status(400).json({
-        success: false,
-        message: 'Deadline must be a future date'
-      });
-    }
-
-    if (deadlineDate > reqDate) {
-      return res.status(400).json({
-        success: false,
-        message: 'Bidding deadline must be before the required delivery date'
-      });
-    }
+    checkDateOrder(biddingDeadline, requiredDate);
 
     const referenceImages = Array.isArray(req.files)
       ? req.files.map((f) => `/uploads/${f.filename}`)
@@ -89,14 +92,10 @@ export const createCustomRequest = async (req, res) => {
 
     const customRequest = await CustomRequest.create({
       buyer: req.user._id,
-      title: title.trim(),
-      description: description.trim(),
-      occasion: occasion.trim(),
-      size: size.trim(),
-      flavor: flavor.trim(),
-      budget: Math.round(numericBudget),
-      requiredDate: reqDate,
-      biddingDeadline: deadlineDate,
+      ...text,
+      budget,
+      requiredDate,
+      biddingDeadline,
       referenceImages,
       status: 'Open'
     });
@@ -113,7 +112,10 @@ export const createCustomRequest = async (req, res) => {
       {
         type: 'new_request',
         title: `New Custom Request: ${customRequest.title}`,
-        message: `Budget Rs. ${customRequest.budget.toLocaleString()} · Occasion: ${customRequest.occasion}`,
+        message: [
+          customRequest.budget && `Budget Rs. ${customRequest.budget.toLocaleString()}`,
+          `Occasion: ${customRequest.occasion}`
+        ].filter(Boolean).join(' · '),
         link: '/seller/custom-requests'
       }
     );
@@ -124,10 +126,7 @@ export const createCustomRequest = async (req, res) => {
       request: customRequest
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: 'Server error. Request was not posted.'
-    });
+    return sendRequestError(res, error, 'Server error. Request was not posted.');
   }
 };
 
@@ -203,36 +202,18 @@ export const updateCustomRequest = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Only open requests can be edited.' });
     }
 
-    const { title, description, occasion, size, flavor, budget, requiredDate, biddingDeadline } = req.body;
-    if (title !== undefined) request.title = title.trim();
-    if (description !== undefined) request.description = description.trim();
-    if (occasion !== undefined) request.occasion = occasion.trim();
-    if (size !== undefined) request.size = size.trim();
-    if (flavor !== undefined) request.flavor = flavor.trim();
-
-    if (budget !== undefined) {
-      const num = Number(budget);
-      if (!Number.isFinite(num) || num <= 0) {
-        return res.status(400).json({ success: false, message: 'Budget must be a positive number' });
-      }
-      request.budget = Math.round(num);
+    const { body } = req;
+    for (const field of Object.keys(REQUIRED_TEXT)) {
+      if (body[field] !== undefined) request[field] = readText(field, body[field]);
     }
-
-    if (requiredDate !== undefined) {
-      const d = new Date(requiredDate);
-      if (Number.isNaN(d.getTime()) || d <= new Date()) {
-        return res.status(400).json({ success: false, message: 'Required date must be a future date' });
-      }
-      request.requiredDate = d;
+    if (body.budget !== undefined) request.budget = readBudget(body.budget);
+    if (body.requiredDate !== undefined) {
+      request.requiredDate = readFutureDate(body.requiredDate, 'Required date must be a future date');
     }
-
-    if (biddingDeadline !== undefined) {
-      const d = new Date(biddingDeadline);
-      if (Number.isNaN(d.getTime()) || d <= new Date()) {
-        return res.status(400).json({ success: false, message: 'Deadline must be a future date' });
-      }
-      request.biddingDeadline = d;
+    if (body.biddingDeadline !== undefined) {
+      request.biddingDeadline = readFutureDate(body.biddingDeadline, 'Deadline must be a future date');
     }
+    checkDateOrder(request.biddingDeadline, request.requiredDate);
 
     await request.save();
     return res.status(200).json({
@@ -241,10 +222,7 @@ export const updateCustomRequest = async (req, res) => {
       request
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: 'Server error. Request was not updated.'
-    });
+    return sendRequestError(res, error, 'Server error. Request was not updated.');
   }
 };
 
@@ -255,16 +233,23 @@ export const updateCustomRequest = async (req, res) => {
  */
 export const closeCustomRequest = async (req, res) => {
   try {
-    const request = await CustomRequest.findById(req.params.id);
-    if (!request || request.status === 'Removed') {
+    const existing = await CustomRequest.findById(req.params.id);
+    if (!existing || existing.status === 'Removed') {
       return res.status(404).json({ success: false, message: 'Custom request not found.' });
     }
-    if (request.buyer.toString() !== req.user._id.toString()) {
+    if (existing.buyer.toString() !== req.user._id.toString()) {
       return res.status(403).json({ success: false, message: 'Forbidden.' });
     }
 
-    request.status = 'Closed';
-    await request.save();
+    const request = await CustomRequest.findOneAndUpdate(
+      { _id: existing._id, status: 'Open' },
+      { $set: { status: 'Closed' } },
+      { new: true }
+    );
+    if (!request) {
+      return res.status(400).json({ success: false, message: 'This request is already closed' });
+    }
+    await releaseOpenBids(request, 'The buyer closed this request without choosing a bid.');
 
     return res.status(200).json({
       success: true,
@@ -422,10 +407,14 @@ export const submitBid = async (req, res) => {
       bid
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: 'Server error. Bid was not submitted.'
-    });
+    // The database allows one active bid per seller and request, even when two arrive together.
+    if (error.code === 11000) {
+      return res.status(400).json({
+        success: false,
+        message: 'You already have an active bid on this request'
+      });
+    }
+    return sendRequestError(res, error, 'Server error. Bid was not submitted.');
   }
 };
 
@@ -524,84 +513,85 @@ export const acceptBid = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Active bid not found.' });
     }
 
-    const orderNumber = generateOrderNumber();
-
-    if (resolvedPaymentMethod === PAYMENT_METHOD.WALLET) {
-      const wallet = await getOrCreateWallet(req.user._id);
-      if (wallet.balance < bid.price) {
-        return res.status(400).json({
-          success: false,
-          message: 'Insufficient wallet balance'
-        });
-      }
-
-      const debitRes = await debitWallet({
-        userId: req.user._id,
-        amount: bid.price,
-        description: `Custom Order Payment #${orderNumber}`,
-        method: 'Demo Wallet',
-        orderNumber
-      });
-
-      if (!debitRes) {
-        return res.status(400).json({
-          success: false,
-          message: 'Insufficient wallet balance'
-        });
-      }
+    const baker = await User.findById(bid.seller);
+    if (!baker || isBlocked(baker)) {
+      return res.status(400).json({ success: false, message: 'This baker is no longer available' });
     }
 
-    const order = await Order.create({
-      orderNumber,
-      buyer: req.user._id,
-      seller: bid.seller,
-      items: [
-        {
-          name: `Custom Order: ${request.title}`,
-          selectedSize: request.size,
-          selectedFlavor: request.flavor,
-          quantity: 1,
-          price: bid.price,
-          customizationNote: `Occasion: ${request.occasion} · Delivery: ${bid.deliveryTime}`
-        }
-      ],
-      totalAmount: bid.price,
-      deliveryAddress: deliveryAddress.trim(),
-      contactNumber: contactNumber.trim(),
-      note: note ? note.trim() : bid.note,
-      paymentMethod: resolvedPaymentMethod,
-      paymentStatus:
-        resolvedPaymentMethod === PAYMENT_METHOD.WALLET
-          ? PAYMENT_STATUS.COLLECTED
-          : PAYMENT_STATUS.PENDING,
-      status: ORDER_STATUS.PLACED,
-      statusHistory: [
-        {
-          status: ORDER_STATUS.PLACED,
-          timestamp: new Date(),
-          note: `Converted from custom request bid (${resolvedPaymentMethod})`
-        }
-      ]
+    const orderNumber = generateOrderNumber();
+    const paidByWallet = resolvedPaymentMethod === PAYMENT_METHOD.WALLET;
+
+    const { order, closedRequest } = await allOrNothing(async (onUndo) => {
+      // Close the request first: only one acceptance can win, so there is exactly one order.
+      const claimed = await CustomRequest.findOneAndUpdate(
+        { _id: request._id, status: 'Open', acceptedBid: null },
+        { $set: { status: 'Closed', acceptedBid: bid._id } }
+      );
+      if (!claimed) throw new UserFacingError('This request is already closed');
+      onUndo(() =>
+        CustomRequest.updateOne(
+          { _id: request._id },
+          { $set: { status: 'Open', acceptedBid: null, convertedOrder: null } }
+        )
+      );
+
+      const wonBid = await Bid.findOneAndUpdate(
+        { _id: bid._id, status: 'Active' },
+        { $set: { status: 'Accepted' } }
+      );
+      if (!wonBid) throw new UserFacingError('Active bid not found.', 404);
+      onUndo(() => Bid.updateOne({ _id: bid._id }, { $set: { status: 'Active' } }));
+
+      if (paidByWallet) {
+        const payment = await debitWallet({
+          userId: req.user._id,
+          amount: bid.price,
+          description: `Custom Order Payment #${orderNumber}`,
+          method: 'Demo Wallet',
+          orderNumber
+        });
+        if (!payment) throw new UserFacingError('Insufficient wallet balance');
+        onUndo(() => undoDebit({ userId: req.user._id, transaction: payment.transaction }));
+      }
+
+      const created = await Order.create({
+        orderNumber,
+        buyer: req.user._id,
+        seller: bid.seller,
+        items: [
+          {
+            name: `Custom Order: ${request.title}`,
+            selectedSize: request.size,
+            selectedFlavor: request.flavor,
+            quantity: 1,
+            price: bid.price,
+            customizationNote: `Occasion: ${request.occasion} · Delivery: ${bid.deliveryTime}`
+          }
+        ],
+        totalAmount: bid.price,
+        deliveryAddress: deliveryAddress.trim(),
+        contactNumber: contactNumber.trim(),
+        note: note ? note.trim() : bid.note,
+        paymentMethod: resolvedPaymentMethod,
+        paymentStatus: paidByWallet ? PAYMENT_STATUS.COLLECTED : PAYMENT_STATUS.PENDING,
+        status: ORDER_STATUS.PLACED,
+        statusHistory: [
+          {
+            status: ORDER_STATUS.PLACED,
+            timestamp: new Date(),
+            note: `Converted from custom request bid (${resolvedPaymentMethod})`
+          }
+        ]
+      });
+      onUndo(() => Order.deleteOne({ _id: created._id }));
+
+      const linked = await CustomRequest.findByIdAndUpdate(
+        request._id,
+        { $set: { convertedOrder: created._id } },
+        { new: true }
+      );
+      return { order: created, closedRequest: linked };
     });
-
-    request.status = 'Closed';
-    request.acceptedBid = bid._id;
-    request.convertedOrder = order._id;
-    await request.save();
-
-    bid.status = 'Accepted';
-    await bid.save();
-
-    const otherActiveBids = await Bid.find({
-      request: request._id,
-      _id: { $ne: bid._id },
-      status: 'Active'
-    });
-
-    await Bid.updateMany(
-      { request: request._id, _id: { $ne: bid._id }, status: 'Active' },
-      { $set: { status: 'Not Selected' } }
-    );
 
     // Notify winning seller
     await createNotification({
@@ -611,30 +601,15 @@ export const acceptBid = async (req, res) => {
       message: `Your bid of Rs. ${bid.price.toLocaleString()} for "${request.title}" was accepted and converted into Order #${order.orderNumber}.`,
       link: '/seller/orders'
     });
-
-    // Notify other bidders
-    if (otherActiveBids.length > 0) {
-      await notifyMany(
-        otherActiveBids.map((b) => b.seller),
-        {
-          type: 'bid_not_selected',
-          title: `Request Closed: "${request.title}"`,
-          message: 'Another baker was selected for this custom order request.',
-          link: '/seller/custom-requests'
-        }
-      );
-    }
+    await releaseOpenBids(request, 'Another baker was selected for this custom order request.');
 
     return res.status(201).json({
       success: true,
       message: 'Bid accepted! Order created.',
       order,
-      request
+      request: closedRequest
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: 'Server error. Bid was not accepted.'
-    });
+    return sendRequestError(res, error, 'Server error. Bid was not accepted.');
   }
 };

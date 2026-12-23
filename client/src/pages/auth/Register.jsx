@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
-import { Mail, Lock, User, Store, Phone, ArrowRight, AlertCircle, ShieldCheck, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, User, Store, Phone, Languages, ArrowRight, AlertCircle, ShieldCheck, Eye, EyeOff } from 'lucide-react';
+import { FieldError, inputClass } from '../../components/auth/FormNotes';
 import AuthLayout from '../../components/auth/AuthLayout';
 import RoleChoiceModal from '../../components/common/RoleChoiceModal';
 import {
@@ -32,13 +33,11 @@ const Register = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [bakeryName, setBakeryName] = useState(location.state?.bakeryName || '');
   const [phone, setPhone] = useState(location.state?.phone || '');
-  const [address, setAddress] = useState('');
-  const [preferredLanguage, setPreferredLanguage] = useState('English');
-  const [termsAgreed, setTermsAgreed] = useState(true);
+  const [preferredLanguage, setPreferredLanguage] = useState(location.state?.preferredLanguage || '');
+  const [termsAgreed, setTermsAgreed] = useState(false);
   const [error, setError] = useState('');
-  const [emailError, setEmailError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isShaking, setIsShaking] = useState(false);
 
@@ -65,36 +64,32 @@ const Register = () => {
     setTimeout(() => setIsShaking(false), 450);
   };
 
+  const clearFieldError = (field) => setFieldErrors((prev) => ({ ...prev, [field]: '' }));
+
+  const findProblems = () => {
+    const problems = {};
+    if (!name.trim()) problems.name = 'Name cannot be empty';
+    if (!email.trim()) problems.email = 'Email is required';
+    if (!phone.trim()) problems.phone = 'Phone number is required';
+    if (password.length < 8) problems.password = 'The password must be at least 8 characters';
+    if (password !== confirmPassword) problems.confirmPassword = 'Passwords do not match';
+    if (!preferredLanguage) problems.preferredLanguage = 'Please select your preferred language';
+    if (!termsAgreed) problems.termsAgreed = 'Please agree to the terms and conditions';
+    return problems;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setEmailError('');
 
     if (!role) {
       setShowRoleModal(true);
       return;
     }
 
-    if (password !== confirmPassword) {
-      setError('Passwords do not match');
-      triggerShake();
-      return;
-    }
-
-    if (password.length < 8) {
-      setError('The password must be at least 8 characters');
-      triggerShake();
-      return;
-    }
-
-    if (role === 'seller' && !bakeryName.trim()) {
-      setError('Store name is required');
-      triggerShake();
-      return;
-    }
-
-    if (!termsAgreed) {
-      setError('Please agree to the terms and conditions.');
+    const problems = findProblems();
+    setFieldErrors(problems);
+    if (Object.keys(problems).length > 0) {
       triggerShake();
       return;
     }
@@ -108,9 +103,6 @@ const Register = () => {
         confirmPassword,
         role,
         phone: phone.trim(),
-        bakeryName: role === 'seller' ? bakeryName.trim() : '',
-        address: address.trim(),
-        deliveryAddress: address.trim(),
         preferredLanguage,
         termsAgreed
       });
@@ -123,8 +115,6 @@ const Register = () => {
             formData: {
               name: name.trim(),
               phone: phone.trim(),
-              bakeryName: role === 'seller' ? bakeryName.trim() : '',
-              address: address.trim(),
               preferredLanguage
             },
             message: 'A 6-digit verification code has been sent to your email.'
@@ -132,19 +122,11 @@ const Register = () => {
         });
       }
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Server error. Please try again later.';
       const field = err.response?.data?.field;
-      if (
-        field === 'email' ||
-        msg.toLowerCase().includes('email') ||
-        msg.toLowerCase().includes('domain') ||
-        msg.toLowerCase().includes('temporary') ||
-        msg.toLowerCase().includes('code') ||
-        msg.toLowerCase().includes('account with this email')
-      ) {
-        setEmailError(msg);
+      if (field) {
+        setFieldErrors({ [field]: err.message });
       } else {
-        setError(msg);
+        setError(err.message);
       }
       triggerShake();
     } finally {
@@ -252,33 +234,19 @@ const Register = () => {
               <input
                 type="text"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  clearFieldError('name');
+                }}
                 placeholder="e.g. Ayesha Khan"
+                aria-label="Full name"
+                autoComplete="name"
                 required
-                className="input-bakery pl-11"
+                className={inputClass(fieldErrors.name, 'pl-11')}
               />
             </div>
+            <FieldError message={fieldErrors.name} />
           </div>
-
-          {/* Bakery Name (Only for Sellers) */}
-          {isSeller && (
-            <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-bakery-700/90 mb-2">
-                Bakery name <span className="text-rose-500">*</span>
-              </label>
-              <div className="relative group">
-                <Store className="w-4 h-4 text-bakery-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none group-focus-within:text-caramel transition-colors" />
-                <input
-                  type="text"
-                  value={bakeryName}
-                  onChange={(e) => setBakeryName(e.target.value)}
-                  placeholder="e.g. Sweet Delights Bakery"
-                  required
-                  className="input-bakery pl-11"
-                />
-              </div>
-            </div>
-          )}
 
           {/* Email */}
           <div>
@@ -292,38 +260,71 @@ const Register = () => {
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
-                  if (emailError) setEmailError('');
-                  if (error) setError('');
+                  clearFieldError('email');
+                  setError('');
                 }}
                 placeholder="name@example.com"
+                aria-label="Email address"
                 required
                 autoComplete="email"
-                className={`input-bakery pl-11 ${emailError ? 'border-rose-400 focus:border-rose-500' : ''}`}
+                className={inputClass(fieldErrors.email, 'pl-11')}
               />
             </div>
-            {emailError && (
-              <p className="mt-1.5 text-xs text-rose-600 font-medium flex items-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>{emailError}</span>
-              </p>
-            )}
+            <FieldError message={fieldErrors.email} />
           </div>
 
           {/* Phone */}
           <div>
             <label className="block text-[11px] font-bold uppercase tracking-wider text-bakery-700/90 mb-2">
-              Phone number <span className="text-[10px] text-bakery-400 font-normal lowercase">(optional)</span>
+              Phone number <span className="text-rose-500">*</span>
             </label>
             <div className="relative group">
               <Phone className="w-4 h-4 text-bakery-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none group-focus-within:text-caramel transition-colors" />
               <input
                 type="tel"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  clearFieldError('phone');
+                }}
                 placeholder="0300 1234567"
-                className="input-bakery pl-11"
+                aria-label="Phone number"
+                autoComplete="tel"
+                required
+                className={inputClass(fieldErrors.phone, 'pl-11')}
               />
             </div>
+            <FieldError message={fieldErrors.phone} />
+          </div>
+
+          {/* Preferred language */}
+          <div>
+            <label
+              htmlFor="preferred-language"
+              className="block text-[11px] font-bold uppercase tracking-wider text-bakery-700/90 mb-2"
+            >
+              Preferred language <span className="text-rose-500">*</span>
+            </label>
+            <div className="relative group">
+              <Languages className="w-4 h-4 text-bakery-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none group-focus-within:text-caramel transition-colors" />
+              <select
+                id="preferred-language"
+                value={preferredLanguage}
+                onChange={(e) => {
+                  setPreferredLanguage(e.target.value);
+                  clearFieldError('preferredLanguage');
+                }}
+                required
+                className={inputClass(fieldErrors.preferredLanguage, 'pl-11')}
+              >
+                <option value="" disabled>
+                  Select English or Urdu
+                </option>
+                <option value="English">English</option>
+                <option value="Urdu">Urdu (اردو)</option>
+              </select>
+            </div>
+            <FieldError message={fieldErrors.preferredLanguage} />
           </div>
 
           {/* Password & Confirm with Eye Show/Hide Toggles */}
@@ -337,11 +338,15 @@ const Register = () => {
                 <input
                   type={showPassword ? 'text' : 'password'}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    clearFieldError('password');
+                  }}
                   placeholder="Min 8 characters"
+                  aria-label="Password"
                   required
                   autoComplete="new-password"
-                  className="input-bakery pl-11 pr-11"
+                  className={inputClass(fieldErrors.password, 'pl-11 pr-11')}
                 />
                 <button
                   type="button"
@@ -352,6 +357,7 @@ const Register = () => {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              <FieldError message={fieldErrors.password} />
             </div>
 
             <div>
@@ -363,11 +369,15 @@ const Register = () => {
                 <input
                   type={showConfirmPassword ? 'text' : 'password'}
                   value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    clearFieldError('confirmPassword');
+                  }}
                   placeholder="Re-enter password"
+                  aria-label="Confirm password"
                   required
                   autoComplete="new-password"
-                  className="input-bakery pl-11 pr-11"
+                  className={inputClass(fieldErrors.confirmPassword, 'pl-11 pr-11')}
                 />
                 <button
                   type="button"
@@ -378,7 +388,34 @@ const Register = () => {
                   {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              <FieldError message={fieldErrors.confirmPassword} />
             </div>
+          </div>
+
+          {/* Terms */}
+          <div>
+            <label className="flex items-start gap-2.5 text-xs text-bakery-700 leading-relaxed cursor-pointer">
+              <input
+                type="checkbox"
+                checked={termsAgreed}
+                onChange={(e) => {
+                  setTermsAgreed(e.target.checked);
+                  clearFieldError('termsAgreed');
+                }}
+                className="mt-0.5 w-4 h-4 rounded border-bakery-300 text-caramel focus:ring-caramel shrink-0"
+              />
+              <span>
+                I agree to the{' '}
+                <Link to="/terms" target="_blank" className="font-semibold text-caramel-dark underline">
+                  Terms of Service
+                </Link>{' '}
+                and{' '}
+                <Link to="/privacy" target="_blank" className="font-semibold text-caramel-dark underline">
+                  Privacy Policy
+                </Link>
+              </span>
+            </label>
+            <FieldError message={fieldErrors.termsAgreed} />
           </div>
 
           {/* Submit with scale & spinner */}
@@ -393,7 +430,7 @@ const Register = () => {
               <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
             ) : (
               <>
-                <span>{isSeller ? 'Create seller account' : 'Create buyer account'}</span>
+                <span>Create Account</span>
                 <ArrowRight className="w-4 h-4" />
               </>
             )}

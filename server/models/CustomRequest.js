@@ -35,7 +35,7 @@ const customRequestSchema = new mongoose.Schema(
     },
     budget: {
       type: Number,
-      required: [true, 'Budget is required'],
+      default: null, // optional (SRS 4.24)
       min: [1, 'Budget must be a positive number']
     },
     requiredDate: {

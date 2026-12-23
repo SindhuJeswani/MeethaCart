@@ -1,13 +1,17 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
-import { Mail, Lock, ArrowRight, AlertCircle, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { Mail, Lock, ArrowRight, AlertCircle, CheckCircle2, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import AuthLayout from '../../components/auth/AuthLayout';
 import { shakeVariant, buttonTap } from '../../animations/motion';
 
 const Login = () => {
-  const [email, setEmail] = useState('');
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { login, startOnboarding, pendingAuth, setPendingAuth } = useAuth();
+
+  const [email, setEmail] = useState(location.state?.email || '');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState('');
@@ -15,9 +19,10 @@ const Login = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isShaking, setIsShaking] = useState(false);
 
-  const { login } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
+  // A finished sign-up lands here: its pass is not needed any more
+  useEffect(() => {
+    if (location.state?.message && pendingAuth?.onboardingToken) setPendingAuth(null);
+  }, [location.state?.message, pendingAuth, setPendingAuth]);
 
   const triggerShake = () => {
     setIsShaking(true);
@@ -50,19 +55,24 @@ const Login = () => {
       }
       navigate(location.state?.from || '/', { replace: true });
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Invalid credentials.';
-      const field = err.response?.data?.field;
-      if (
-        field === 'email' ||
-        msg.toLowerCase().includes('email') ||
-        msg.toLowerCase().includes('not registered') ||
-        msg.toLowerCase().includes('no account found') ||
-        msg.toLowerCase().includes('not a valid') ||
-        msg.toLowerCase().includes('looks wrong')
-      ) {
-        setEmailError(msg);
+      const data = err.response?.data || {};
+      if (data.needsVerification) {
+        navigate('/verify-otp', {
+          state: { email: data.email, purpose: 'signup_verification', cooldownSeconds: data.cooldownSeconds }
+        });
+        return;
+      }
+      if (data.onboardingToken) {
+        startOnboarding(data);
+        navigate('/complete-profile', {
+          state: { message: 'Please send your store information so the admin can review it' }
+        });
+        return;
+      }
+      if (data.field === 'email') {
+        setEmailError(err.message);
       } else {
-        setError(msg);
+        setError(data.rejectionReason ? `${err.message}. Reason: ${data.rejectionReason}` : err.message);
       }
       triggerShake();
     } finally {
@@ -87,6 +97,16 @@ const Login = () => {
       footerLinkAction="Create one here"
       footerLinkTo="/register"
     >
+      {location.state?.message && !error && (
+        <div
+          role="status"
+          className="mb-5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm flex items-start gap-2.5"
+        >
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+          <span className="font-medium leading-relaxed">{location.state.message}</span>
+        </div>
+      )}
+
       {/* Animated Error Alert */}
       <AnimatePresence>
         {error && (
@@ -128,7 +148,7 @@ const Login = () => {
               placeholder="e.g. fatima@example.com"
               required
               autoComplete="email"
-              className={`input-bakery pl-11 ${emailError ? 'border-rose-400 focus:border-rose-500' : ''}`}
+              className={`input-bakery pl-11 ${emailError ? '!border-rose-500' : ''}`}
             />
           </div>
           {emailError && (
@@ -198,7 +218,7 @@ const Login = () => {
       {/* Security note */}
       <div className="pt-4 border-t border-amber-950/[0.06] mt-6 flex items-center gap-2 text-xs text-bakery-600 bg-amber-50/40 p-3 rounded-xl border border-amber-950/[0.04]">
         <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-        <span className="font-medium">Protected by secure two-step email verification.</span>
+        <span className="font-medium">Every account is confirmed with a code sent by email.</span>
       </div>
     </AuthLayout>
   );

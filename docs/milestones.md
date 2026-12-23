@@ -15,16 +15,16 @@ This checklist tracks the implementation, security validations, and test evidenc
   - [x] 60-second resend cooldown timer
   - [x] Hourly rate limit (max 5 requests/hour per email)
 - [x] Email Service with `EMAIL_MODE=dev` console output & SMTP config
-- [x] Signup flow for Buyer & Seller with OTP verification
-- [x] Login flow for all roles (email + password $\to$ fresh OTP $\to$ JWT)
+- [x] Signup flow for Buyer & Seller: account details, OTP verification, then delivery address (buyer) or store information (seller)
+- [x] Sign in for all roles with email and password (SRS 4.3); the code by email is for sign-up and password reset only
 - [x] Forgot & Reset password flow with OTP
 - [x] Express JWT Authentication Middleware
 - [x] Express Role-Based Authorization Middleware (`buyer`, `seller`, `admin`)
 - [x] User Profile APIs (Get my profile, Update profile & language)
 - [x] Public Baker Profile (`/seller/:id`) with shareable link
-- [x] Seller approval gating (Sellers start as `pending`, blocked from adding items)
-- [x] Client Auth Screens (Login, Register, OTP Verify, Forgot Password, Reset Password)
-- [x] Bilingual UI dictionary foundation (`en.json`, `ur.json`) & toggle
+- [x] Seller approval gating (pending, rejected and blocked sellers cannot sign in)
+- [x] Client Auth Screens (Login, Register, OTP Verify, Complete Profile, Forgot Password, Reset Password)
+- [x] Preferred language (English or Urdu) chosen at sign-up and editable in the profile. The screens are in English; the setting is used by chat translation in FYP-II
 
 ---
 
@@ -34,7 +34,7 @@ This checklist tracks the implementation, security validations, and test evidenc
 - [x] User Management API & view
 - [x] Category Management (CRUD with name, slug, description, image)
 - [x] Integrity check: prevent deleting categories with attached items
-- [x] Orders Audit API & Empty State UI (ready for M4 orders module)
+- [x] Platform orders view with filters
 - [x] Client Admin Layout with responsive sidebar & role protection
 
 ---
@@ -81,32 +81,68 @@ This checklist tracks the implementation, security validations, and test evidenc
 
 ---
 
-## Remaining Tasks (FYP-I & FYP-II)
-
-### Completed FYP-I Scope (M7, M8 & Admin)
-- [x] **M7 — Seller Follow/Subscribe & Notifications** (`SELLER_FOLLOW`, `NOTIFICATIONS` in `features.js`, SRS 4.22–4.23)
-- [x] **M8 — Custom Order Bidding with Picture Upload** (`CUSTOM_REQUESTS_BIDDING` in `features.js`, SRS 4.24–4.26)
-- [x] **Admin Full Orders, Moderation & Settings** (Platform Orders view, request/bid moderation with mandatory reason, system settings — SRS 4.34–4.35)
-
-### FYP-II Scope (Future)
-- [ ] **Bilingual Chat with Auto Translation** (`MESSAGES_AND_CHAT`, SRS 4.27)
-- [ ] **Seller Class Scheduling & Customer Class Booking** (`CLASSES_AND_WORKSHOPS`, SRS 4.28–4.29)
-- [ ] **Ratings, Reviews & Seller Badges** (`REVIEWS_AND_RATINGS`, SRS 4.30–4.31)
-- [ ] **Sales Analytics Dashboard** (`ANALYTICS_AND_FORECASTING`, SRS 4.32)
-- [ ] **Demand Forecasting (Seller)** (`ANALYTICS_AND_FORECASTING`, SRS 4.33)
-- [ ] **Final Integration, E2E Testing & Defense Documentation**
+## Milestone 7 (M7): Follow & Notifications
+- [x] Follow and unfollow a seller, follower count, followed sellers list
+- [x] Followers hear about new and updated items
+- [x] Notifications saved in the database and shown live with Socket.IO (checked every 15 seconds while the live connection is down)
 
 ---
 
-## Seed Data & Testing Checklist
-- [x] Database Seeder Script:
-  - [x] 1 Admin (Dedicated env-configured account)
-  - [x] 3 Sellers (2 approved, 1 pending)
-  - [x] 3 Buyers
-  - [x] 5 Categories (Custom Cakes, Traditional Mithai, Artisanal Breads, Cookies & Biscuits, Cupcakes)
-  - [x] 20 Sample bakery items with realistic pricing, prep times, and descriptions
-- [x] Automated / manual verification for:
-  - [x] Expired OTP rejection
-  - [x] Wrong OTP attempt tracking & 5-strike lock
-  - [x] Reused OTP rejection
-  - [x] 60s cooldown enforcement
+## Milestone 8 (M8): Custom Requests & Bidding
+- [x] Buyers post, edit and close requests with reference pictures; budget is optional
+- [x] Approved sellers submit and withdraw bids; one active bid per request
+- [x] Accepting a bid creates the order, closes the request and tells the other bidders
+- [x] Requests close by themselves at the bidding deadline
+
+---
+
+## FYP-I against the final SRS (`MeethaCart_SRS_FINAL.pdf`)
+
+| SRS | Feature | Status |
+|---|---|---|
+| 4.1–4.2 | Buyer and seller sign up | Done |
+| 4.3 | Sign in | Done |
+| 4.4–4.5 | Admin approval and rejection of sellers | Done |
+| 4.6–4.7 | Admin blocking and unblocking | Done |
+| 4.8 | Update profile and preferred language | Done |
+| 4.9–4.11 | Create, update and delete item listings | Done |
+| 4.12 | Browse, search and filter | Done |
+| 4.13–4.15 | Cart | Done |
+| 4.16–4.20 | Orders: place, accept, reject, update status, tracking | Done |
+| 4.21 | Demo wallet | Done |
+| 4.22–4.23 | Follow and notifications | Done |
+| 4.24–4.26 | Custom requests, bids, accept bid | Done; translating bid notes is FYP-II |
+| 4.34 | Categories, orders and system settings | Done |
+| 4.35 | Moderation of requests and bids | Done; moderation of reviews is FYP-II |
+| 4.27–4.33 | Chat with translation, classes and booking, ratings, badges, analytics, forecasting | FYP-II |
+
+### Decisions to confirm with the supervisor
+- **Item review by the admin.** A new or edited item is hidden until the admin accepts it. The SRS does not ask for this step.
+- **Cancelling an order.** The SRS leaves the rules open, so a buyer cannot cancel. A seller can reject before accepting, which refunds a wallet payment.
+- **Limit on open custom requests per buyer.** Left open in the SRS, so there is no limit.
+
+---
+
+## Tests
+
+```bash
+cd server
+npm test
+```
+
+| Script | Covers |
+|---|---|
+| `verifyFyp1Accounts.js` | 4.1–4.12, 4.22–4.23, 4.34 |
+| `verifyFyp1Orders.js` | 4.13–4.21, 4.24–4.26 |
+| `verifyWalletM6.js` | Demo wallet |
+| `verifyFyp1M7M8.js` | Follow, notifications, requests, bids, moderation |
+
+These four use a temporary in-memory database and never read `server/.env`.
+
+The older scripts (`testM2`, `testM3`, `testM4M5`, `testOtp`, `testEmailDetection`, `verifyM1toM6`, `runAuditWorkflow`) use the database in `server/.env`, and `testM2` **deletes and re-creates all data**. Point `MONGO_URI` at an empty test database before running them.
+
+---
+
+## Demo data (`npm run seed`, replaces all existing data)
+- 1 admin (from `server/.env`), 5 sellers (3 approved, 1 pending, 1 blocked), 5 buyers
+- 7 categories, 24 items

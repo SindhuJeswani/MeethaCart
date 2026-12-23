@@ -16,7 +16,7 @@ import adminRoutes from '../routes/adminRoutes.js';
 const signToken = (user) =>
   jwt.sign(
     { id: user._id, role: user.role },
-    process.env.JWT_SECRET || 'meethacart_jwt_secret',
+    process.env.JWT_SECRET,
     { expiresIn: '1h' }
   );
 
@@ -33,6 +33,7 @@ const assert = (name, cond, detail = '') => {
   }
 };
 
+process.env.JWT_SECRET ||= 'only-for-this-test';
 async function run() {
   const mongod = await MongoMemoryServer.create();
   await mongoose.connect(mongod.getUri());

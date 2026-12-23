@@ -8,7 +8,8 @@ import {
   PAYMENT_METHOD,
   PAYMENT_STATUS
 } from '../config/orderConstants.js';
-import { getOrCreateWallet, debitWallet, creditWallet } from '../services/walletService.js';
+import { getOrCreateWallet, debitWallet, creditWallet, undoDebit } from '../services/walletService.js';
+import { allOrNothing, UserFacingError } from '../utils/allOrNothing.js';
 import { createNotification } from '../services/notificationService.js';
 
 /**
@@ -18,6 +19,36 @@ const generateOrderNumber = () => {
   const timestamp = Date.now().toString().slice(-4);
   const random = Math.floor(1000 + Math.random() * 9000);
   return `MC-${timestamp}-${random}`;
+};
+
+/**
+ * Moves an order to its next status, but only if nobody else has moved it in the meantime.
+ * This is what keeps a double click from paying or refunding twice.
+ */
+const moveOrder = async (order, { to, note, set = {}, conflict }, onUndo) => {
+  const { status, paymentStatus, rejectionReason, statusHistory } = order.toObject();
+  const moved = await Order.findOneAndUpdate(
+    { _id: order._id, status },
+    {
+      $set: { ...set, status: to },
+      $push: { statusHistory: { status: to, timestamp: new Date(), note } }
+    },
+    { new: true }
+  );
+  if (!moved) throw new UserFacingError(conflict);
+  onUndo(() =>
+    Order.updateOne({ _id: order._id }, { $set: { status, paymentStatus, rejectionReason, statusHistory } })
+  );
+  return moved;
+};
+
+/** Sends the SRS message for expected problems, and the general one when something broke. */
+const sendOrderError = (res, error, fallback) => {
+  if (error instanceof UserFacingError) {
+    return res.status(error.status).json({ success: false, message: error.message });
+  }
+  console.error('[Order Error]:', error);
+  return res.status(500).json({ success: false, message: fallback });
 };
 
 /**
@@ -155,82 +186,73 @@ export const createOrder = async (req, res) => {
       }
     }
 
-    const createdOrders = [];
-    const debitedPayments = [];
+    const createdOrders = await allOrNothing(async (onUndo) => {
+      // Take the cart first, so pressing "Place Order" twice cannot order it twice.
+      const takenCart = await Cart.findOneAndUpdate(
+        { _id: cart._id, updatedAt: cart.updatedAt },
+        { $set: { items: [] } }
+      );
+      if (!takenCart) {
+        throw new UserFacingError('Your cart has just changed or was already ordered. Please check My Orders.', 409);
+      }
+      onUndo(() =>
+        Cart.updateOne({ _id: cart._id }, { $push: { items: { $each: takenCart.items, $position: 0 } } })
+      );
 
-    // Create separate order per seller
-    for (const entry of sellerEntries) {
-      const { sellerId, sellerItems, totalAmount, orderNumber } = entry;
-
-      if (resolvedPaymentMethod === PAYMENT_METHOD.WALLET) {
-        const debitResult = await debitWallet({
-          userId: req.user._id,
-          amount: totalAmount,
-          description: `Order Payment #${orderNumber}`,
-          method: 'Demo Wallet',
-          orderNumber
-        });
-
-        if (!debitResult) {
-          for (const prev of debitedPayments) {
-            await creditWallet({
-              userId: req.user._id,
-              amount: prev.amount,
-              type: 'refund',
-              description: `Rollback for #${prev.orderNumber}`,
-              method: 'Order Refund',
-              orderNumber: prev.orderNumber
-            });
-          }
-          return res.status(400).json({
-            success: false,
-            message: 'Insufficient wallet balance'
-          });
+      // Reserve the stock only while there is enough left.
+      for (const [itemId, quantity] of requestedByItem) {
+        const reserved = await Item.updateOne(
+          { _id: itemId, isAvailable: true, stock: { $gte: quantity } },
+          { $inc: { stock: -quantity } }
+        );
+        if (!reserved.modifiedCount) {
+          throw new UserFacingError('An item in your cart is no longer available');
         }
-        debitedPayments.push({ amount: totalAmount, orderNumber });
+        onUndo(() => Item.updateOne({ _id: itemId }, { $inc: { stock: quantity } }));
       }
 
-      const order = await Order.create({
-        orderNumber,
-        buyer: req.user._id,
-        seller: sellerId,
-        items: sellerItems,
-        totalAmount,
-        deliveryAddress: deliveryAddress.trim(),
-        contactNumber: contactNumber.trim(),
-        note: note ? note.trim() : '',
-        paymentMethod: resolvedPaymentMethod,
-        paymentStatus:
-          resolvedPaymentMethod === PAYMENT_METHOD.WALLET
-            ? PAYMENT_STATUS.COLLECTED
-            : PAYMENT_STATUS.PENDING,
-        status: ORDER_STATUS.PLACED,
-        statusHistory: [
-          {
-            status: ORDER_STATUS.PLACED,
-            timestamp: new Date(),
-            note:
-              resolvedPaymentMethod === PAYMENT_METHOD.WALLET
-                ? 'Order placed and paid via Demo Wallet'
-                : 'Order placed by buyer'
-          }
-        ],
-        rejectionReason: null
-      });
+      const orders = [];
+      for (const { sellerId, sellerItems, totalAmount, orderNumber } of sellerEntries) {
+        const paidByWallet = resolvedPaymentMethod === PAYMENT_METHOD.WALLET;
 
-      // Decrement item stock in DB
-      for (const it of sellerItems) {
-        await Item.findByIdAndUpdate(it.item, {
-          $inc: { stock: -it.quantity }
+        if (paidByWallet) {
+          const payment = await debitWallet({
+            userId: req.user._id,
+            amount: totalAmount,
+            description: `Order Payment #${orderNumber}`,
+            method: 'Demo Wallet',
+            orderNumber
+          });
+          if (!payment) throw new UserFacingError('Insufficient wallet balance');
+          onUndo(() => undoDebit({ userId: req.user._id, transaction: payment.transaction }));
+        }
+
+        const order = await Order.create({
+          orderNumber,
+          buyer: req.user._id,
+          seller: sellerId,
+          items: sellerItems,
+          totalAmount,
+          deliveryAddress: deliveryAddress.trim(),
+          contactNumber: contactNumber.trim(),
+          note: note ? note.trim() : '',
+          paymentMethod: resolvedPaymentMethod,
+          paymentStatus: paidByWallet ? PAYMENT_STATUS.COLLECTED : PAYMENT_STATUS.PENDING,
+          status: ORDER_STATUS.PLACED,
+          statusHistory: [
+            {
+              status: ORDER_STATUS.PLACED,
+              timestamp: new Date(),
+              note: paidByWallet ? 'Order placed and paid via Demo Wallet' : 'Order placed by buyer'
+            }
+          ],
+          rejectionReason: null
         });
+        onUndo(() => Order.deleteOne({ _id: order._id }));
+        orders.push(order);
       }
-
-      createdOrders.push(order);
-    }
-
-    // Clear buyer's cart after successful order creation
-    cart.items = [];
-    await cart.save();
+      return orders;
+    });
 
     // Populate seller info for immediate confirmation view
     const populatedOrders = await Order.find({
@@ -256,10 +278,7 @@ export const createOrder = async (req, res) => {
       orderCount: populatedOrders.length
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: 'Server error. Order was not placed.'
-    });
+    return sendOrderError(res, error, 'Server error. Order was not placed.');
   }
 };
 
@@ -351,7 +370,7 @@ export const acceptOrder = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const order = await Order.findById(id);
+    let order = await Order.findById(id);
     if (!order) {
       return res.status(404).json({
         success: false,
@@ -375,14 +394,17 @@ export const acceptOrder = async (req, res) => {
       });
     }
 
-    order.status = ORDER_STATUS.ACCEPTED;
-    order.statusHistory.push({
-      status: ORDER_STATUS.ACCEPTED,
-      timestamp: new Date(),
-      note: 'Order accepted by baker'
-    });
-
-    await order.save();
+    order = await allOrNothing((onUndo) =>
+      moveOrder(
+        order,
+        {
+          to: ORDER_STATUS.ACCEPTED,
+          note: 'Order accepted by baker',
+          conflict: 'This order has already been processed'
+        },
+        onUndo
+      )
+    );
 
     await order.populate('buyer', 'name email phone');
     await order.populate('seller', 'name bakeryName phone');
@@ -401,10 +423,7 @@ export const acceptOrder = async (req, res) => {
       order
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: 'Server error. Order was not accepted.'
-    });
+    return sendOrderError(res, error, 'Server error. Order was not accepted.');
   }
 };
 
@@ -425,7 +444,7 @@ export const rejectOrder = async (req, res) => {
       });
     }
 
-    const order = await Order.findById(id);
+    let order = await Order.findById(id);
     if (!order) {
       return res.status(404).json({
         success: false,
@@ -449,41 +468,44 @@ export const rejectOrder = async (req, res) => {
       });
     }
 
-    order.status = ORDER_STATUS.REJECTED;
-    order.rejectionReason = reason.trim();
-    order.statusHistory.push({
-      status: ORDER_STATUS.REJECTED,
-      timestamp: new Date(),
-      note: reason.trim()
-    });
+    const refundDue =
+      order.paymentMethod === PAYMENT_METHOD.WALLET && order.paymentStatus === PAYMENT_STATUS.COLLECTED;
 
-    // Restore stock of items since order is rejected
-    for (const it of order.items) {
-      if (it.item) {
-        await Item.findByIdAndUpdate(it.item, {
-          $inc: { stock: it.quantity }
+    order = await allOrNothing(async (onUndo) => {
+      const rejected = await moveOrder(
+        order,
+        {
+          to: ORDER_STATUS.REJECTED,
+          note: reason.trim(),
+          set: {
+            rejectionReason: reason.trim(),
+            ...(refundDue && { paymentStatus: PAYMENT_STATUS.REFUNDED })
+          },
+          conflict: 'This order has already been processed'
+        },
+        onUndo
+      );
+
+      // Put the items back on sale. Custom orders have no catalog item to restock.
+      for (const { item, quantity } of rejected.items) {
+        if (!item) continue;
+        await Item.updateOne({ _id: item }, { $inc: { stock: quantity } });
+        onUndo(() => Item.updateOne({ _id: item }, { $inc: { stock: -quantity } }));
+      }
+
+      if (refundDue) {
+        await creditWallet({
+          userId: rejected.buyer,
+          amount: rejected.totalAmount,
+          type: 'refund',
+          description: `Order Refund #${rejected.orderNumber} (Rejected)`,
+          method: 'Order Refund',
+          orderId: rejected._id,
+          orderNumber: rejected.orderNumber
         });
       }
-    }
-
-    // Refund buyer's demo wallet if the rejected order was paid via Wallet
-    if (
-      order.paymentMethod === PAYMENT_METHOD.WALLET &&
-      order.paymentStatus === PAYMENT_STATUS.COLLECTED
-    ) {
-      await creditWallet({
-        userId: order.buyer,
-        amount: order.totalAmount,
-        type: 'refund',
-        description: `Order Refund #${order.orderNumber} (Rejected)`,
-        method: 'Order Refund',
-        orderId: order._id,
-        orderNumber: order.orderNumber
-      });
-      order.paymentStatus = PAYMENT_STATUS.REFUNDED;
-    }
-
-    await order.save();
+      return rejected;
+    });
 
     await order.populate('buyer', 'name email phone');
     await order.populate('seller', 'name bakeryName phone');
@@ -504,10 +526,7 @@ export const rejectOrder = async (req, res) => {
       order
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: 'Server error. Order was not rejected.'
-    });
+    return sendOrderError(res, error, 'Server error. Order was not rejected.');
   }
 };
 
@@ -572,7 +591,7 @@ export const updateOrderStatus = async (req, res) => {
     const { id } = req.params;
     const { nextStatus } = req.body;
 
-    const order = await Order.findById(id);
+    let order = await Order.findById(id);
     if (!order) {
       return res.status(404).json({
         success: false,
@@ -613,30 +632,34 @@ export const updateOrderStatus = async (req, res) => {
       });
     }
 
-    order.status = targetStatus;
-    order.statusHistory.push({
-      status: targetStatus,
-      timestamp: new Date(),
-      note: `Status updated to ${targetStatus}`
-    });
+    const isCompleted = targetStatus === ORDER_STATUS.COMPLETED;
 
-    // M5/M6: Mark payment collected on completion and credit seller wallet for Wallet orders
-    if (targetStatus === ORDER_STATUS.COMPLETED) {
-      order.paymentStatus = PAYMENT_STATUS.COLLECTED;
-      if (order.paymentMethod === PAYMENT_METHOD.WALLET) {
+    order = await allOrNothing(async (onUndo) => {
+      const moved = await moveOrder(
+        order,
+        {
+          to: targetStatus,
+          note: `Status updated to ${targetStatus}`,
+          set: isCompleted ? { paymentStatus: PAYMENT_STATUS.COLLECTED } : {},
+          conflict: 'Invalid status change. Please follow the order steps'
+        },
+        onUndo
+      );
+
+      // A completed wallet order pays the seller; Cash on Delivery is simply marked as collected.
+      if (isCompleted && moved.paymentMethod === PAYMENT_METHOD.WALLET) {
         await creditWallet({
-          userId: order.seller,
-          amount: order.totalAmount,
+          userId: moved.seller,
+          amount: moved.totalAmount,
           type: 'credit',
-          description: `Order Earnings #${order.orderNumber}`,
+          description: `Order Earnings #${moved.orderNumber}`,
           method: 'Order Payout',
-          orderId: order._id,
-          orderNumber: order.orderNumber
+          orderId: moved._id,
+          orderNumber: moved.orderNumber
         });
       }
-    }
-
-    await order.save();
+      return moved;
+    });
 
     await order.populate('buyer', 'name email phone');
     await order.populate('seller', 'name bakeryName phone');
@@ -655,9 +678,6 @@ export const updateOrderStatus = async (req, res) => {
       order
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: 'Server error. Status was not updated.'
-    });
+    return sendOrderError(res, error, 'Server error. Status was not updated.');
   }
 };

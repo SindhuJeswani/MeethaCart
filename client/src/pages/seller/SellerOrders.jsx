@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
+import { useLiveAlert } from '../../hooks/useLiveAlert';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import {
@@ -63,16 +64,18 @@ const SellerOrders = () => {
   const [rejectionReason, setRejectionReason] = useState('');
   const [rejectError, setRejectError] = useState('');
 
-  const fetchOrders = async () => {
+  const fetchOrders = async ({ quiet = false } = {}) => {
     try {
-      setLoading(true);
-      setActionError('');
+      if (!quiet) {
+        setLoading(true);
+        setActionError('');
+      }
       const res = await api.get('/orders/seller/my-orders');
       if (res.data?.success) {
         setOrders(res.data.orders || []);
       }
     } catch (err) {
-      setActionError(err.response?.data?.message || err.message || 'Failed to load seller orders.');
+      if (!quiet) setActionError(err.response?.data?.message || err.message || 'Failed to load seller orders.');
     } finally {
       setLoading(false);
     }
@@ -81,6 +84,8 @@ const SellerOrders = () => {
   useEffect(() => {
     fetchOrders();
   }, []);
+
+  useLiveAlert(() => fetchOrders({ quiet: true }));
 
   const handleAcceptOrder = async (orderId) => {
     setActionError('');

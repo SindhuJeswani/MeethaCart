@@ -1,7 +1,9 @@
-import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
 import { otpService } from '../services/otpService.js';
 import { getOrCreateWallet } from '../services/walletService.js';
+import { signOnboardingToken, signSessionToken } from '../services/tokenService.js';
+import { getAccountProblem, isBlocked, SELLER_PENDING } from '../utils/accountStatus.js';
+import { isValidPhone } from '../utils/phone.js';
 import {
   isValidEmailFormat,
   checkDomainTypo,
@@ -9,17 +11,26 @@ import {
   verifyDomainCanReceiveMail
 } from '../utils/emailValidator.js';
 
-// Helper to sign JWT
-const generateToken = (user) => {
-  return jwt.sign(
-    { id: user._id, role: user.role },
-    process.env.JWT_SECRET || 'meethacart_jwt_secret',
-    { expiresIn: process.env.JWT_EXPIRE || '7d' }
-  );
-};
+/**
+ * Says why an account may not sign in. A seller who left before sending the store information
+ * also gets a pass back to that form.
+ */
+const sendAccountProblem = (res, user, problem) =>
+  res.status(403).json({
+    success: false,
+    code: problem.code,
+    message: problem.message,
+    ...(user.sellerStatus === 'rejected' && { rejectionReason: user.rejectionReason }),
+    ...(problem.code === SELLER_PENDING &&
+      !user.storeInfoSubmittedAt && {
+        onboardingToken: signOnboardingToken(user),
+        user: formatUserResponse(user)
+      })
+  });
 
 // Format user payload for client
 const formatUserResponse = (user) => ({
+  _id: user._id,
   id: user._id,
   name: user.name,
   email: user.email,
@@ -103,12 +114,6 @@ export const register = async (req, res) => {
     }
 
     const effectiveBakeryName = (bakeryName || storeName || '').trim();
-    if (role === 'seller' && !effectiveBakeryName) {
-      return res.status(400).json({
-        success: false,
-        message: 'Store name is required'
-      });
-    }
 
     // Step 1: Format & syntax check (trim spaces, lowercase, valid syntax)
     const normalizedEmail = email.toLowerCase().trim();
@@ -137,7 +142,28 @@ export const register = async (req, res) => {
       return res.status(400).json({
         success: false,
         field: 'email',
-        message: 'An account with this email already exists. Please sign in.'
+        message: 'Email already registered'
+      });
+    }
+
+    if (!phone || !phone.trim()) {
+      return res.status(400).json({ success: false, field: 'phone', message: 'Phone number is required' });
+    }
+    if (!isValidPhone(phone)) {
+      return res.status(400).json({ success: false, field: 'phone', message: 'Invalid phone number' });
+    }
+    if (!['English', 'Urdu'].includes(preferredLanguage)) {
+      return res.status(400).json({
+        success: false,
+        field: 'preferredLanguage',
+        message: 'Please select your preferred language'
+      });
+    }
+    if (termsAgreed !== true) {
+      return res.status(400).json({
+        success: false,
+        field: 'termsAgreed',
+        message: 'Please agree to the terms and conditions'
       });
     }
 
@@ -162,7 +188,7 @@ export const register = async (req, res) => {
     }
 
     const assignedRole = role;
-    const finalLanguage = preferredLanguage === 'Urdu' ? 'Urdu' : 'English';
+    const finalLanguage = preferredLanguage;
     const finalAddress = (deliveryAddress || address || '').trim();
     const finalStoreAddress = (storeAddress || address || '').trim();
 
@@ -273,12 +299,11 @@ export const verifyOtp = async (req, res) => {
       await getOrCreateWallet(user._id);
     }
 
-    const token = generateToken(user);
-
+    // Not signed in yet: the next step is the profile (buyer) or store information (seller) form.
     return res.status(200).json({
       success: true,
-      message: 'Account verified successfully! Welcome to MeethaCart.',
-      token,
+      message: 'Email verified. One last step to finish your account.',
+      onboardingToken: signOnboardingToken(user),
       user: formatUserResponse(user)
     });
   } catch (error) {
@@ -333,8 +358,7 @@ export const login = async (req, res) => {
     if (!user) {
       return res.status(401).json({
         success: false,
-        field: 'email',
-        message: 'This email is not registered. Please check your email or create an account.'
+        message: 'Invalid email or password'
       });
     }
 
@@ -346,28 +370,9 @@ export const login = async (req, res) => {
       });
     }
 
-    // Check if account is blocked (for both buyers and sellers)
-    if (user.isBlocked || user.sellerStatus === 'blocked') {
-      return res.status(403).json({
-        success: false,
-        message: 'Your account has been blocked. Please contact the admin'
-      });
-    }
-
-    // Check if seller account status
-    if (user.role === 'seller') {
-      if (user.sellerStatus === 'pending') {
-        return res.status(403).json({
-          success: false,
-          message: 'Your seller account is awaiting admin approval'
-        });
-      }
-      if (user.sellerStatus === 'rejected') {
-        return res.status(403).json({
-          success: false,
-          message: 'Your seller registration was rejected'
-        });
-      }
+    const problem = getAccountProblem(user);
+    if (problem && (user.isVerified || isBlocked(user))) {
+      return sendAccountProblem(res, user, problem);
     }
 
     // Check account verification
@@ -385,7 +390,7 @@ export const login = async (req, res) => {
     }
 
     // Direct Login without OTP: issue JWT token immediately
-    const token = generateToken(user);
+    const token = signSessionToken(user);
 
     return res.status(200).json({
       success: true,
@@ -398,56 +403,6 @@ export const login = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: 'Server error. Please try again later.'
-    });
-  }
-};
-
-/**
- * @desc    Step 2 of Login (Verify 2FA OTP -> Issue JWT)
- * @route   POST /api/auth/verify-login-otp
- * @access  Public
- */
-export const verifyLoginOtp = async (req, res) => {
-  try {
-    const { email, otp } = req.body;
-
-    if (!email || !otp) {
-      return res.status(400).json({
-        success: false,
-        message: 'Email and 6-digit OTP code are required.'
-      });
-    }
-
-    const verification = await otpService.verifyOtp(email, otp, 'login_2fa');
-
-    if (!verification.valid) {
-      return res.status(400).json({
-        success: false,
-        message: verification.message
-      });
-    }
-
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'User account not found.'
-      });
-    }
-
-    const token = generateToken(user);
-
-    return res.status(200).json({
-      success: true,
-      message: 'Login successful.',
-      token,
-      user: formatUserResponse(user)
-    });
-  } catch (error) {
-    console.error('[VerifyLoginOtp Error]:', error);
-    return res.status(500).json({
-      success: false,
-      message: error.message || 'Error verifying login OTP.'
     });
   }
 };
@@ -468,7 +423,7 @@ export const resendOtp = async (req, res) => {
       });
     }
 
-    const validPurposes = ['signup_verification', 'login_2fa', 'password_reset'];
+    const validPurposes = ['signup_verification', 'password_reset'];
     if (!validPurposes.includes(purpose)) {
       return res.status(400).json({
         success: false,

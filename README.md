@@ -39,9 +39,13 @@ npm run generate-icons
 ```bash
 cd server
 npm install
-node scripts/seed.js   # Seeds Milestone 3 Karachi demo dataset
+cp .env.example .env   # Then fill in JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD and email settings
+npm run seed           # Demo data. Deletes everything already in the database
 npm run dev            # Starts server on http://localhost:5000
+npm test               # FYP-I checks on a temporary database
 ```
+
+Set `NODE_ENV=production` and your own `JWT_SECRET` wherever the project is hosted.
 
 ### 2. Frontend Setup
 ```bash
@@ -49,3 +53,10 @@ cd client
 npm install
 npm run dev            # Starts Vite development server on http://localhost:5173
 ```
+
+---
+
+## 📄 Documentation
+- `docs/MeethaCart_SRS_FINAL.pdf`: requirements
+- `docs/milestones.md`: what is done, FYP-I against the SRS, tests
+- `docs/api.md` and `docs/schema.md`: API and database

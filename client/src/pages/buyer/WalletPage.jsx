@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useSettings } from '../../context/SettingsContext';
 import AnimatedCounter from '../../components/common/AnimatedCounter';
 import {
   Wallet,
@@ -37,6 +38,7 @@ const QUICK_AMOUNTS = [500, 1000, 2000, 5000];
 const WalletPage = () => {
   const { user } = useAuth();
   const toast = useToast();
+  const { demoWalletMaxTopup } = useSettings();
 
   const [balance, setBalance] = useState(0);
   const [transactions, setTransactions] = useState([]);
@@ -87,8 +89,8 @@ const WalletPage = () => {
       return;
     }
 
-    if (numericVal > 100000) {
-      const msg = 'Maximum single demo top-up is Rs. 100,000';
+    if (numericVal > demoWalletMaxTopup) {
+      const msg = `Maximum single demo top-up is Rs. ${demoWalletMaxTopup.toLocaleString()}`;
       setFormError(msg);
       toast.error(msg);
       return;
@@ -237,7 +239,7 @@ const WalletPage = () => {
               </div>
             )}
 
-            <form onSubmit={handleTopUp} className="space-y-4">
+            <form onSubmit={handleTopUp} noValidate className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-bakery-700 mb-1.5">
                   Amount (PKR) <span className="text-red-500">*</span>
@@ -245,7 +247,7 @@ const WalletPage = () => {
                 <input
                   type="number"
                   min="1"
-                  max="100000"
+                  max={demoWalletMaxTopup}
                   step="1"
                   value={topUpAmount}
                   onChange={(e) => {

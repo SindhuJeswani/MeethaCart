@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import http from 'http';
 
 function request(method, path, body, token) {
@@ -24,6 +25,13 @@ function request(method, path, body, token) {
   });
 }
 
+const problems = [];
+const expect = (label, actual, expected) => {
+  const ok = actual === expected;
+  if (!ok) problems.push(label);
+  console.log(ok ? '[PASS]' : '[FAIL]', label, actual, ok ? '' : `(expected ${expected})`);
+};
+
 async function runAudit() {
   console.log('==================================================');
   console.log('STARTING WORKFLOW A, B, C AUDIT TESTS');
@@ -42,9 +50,9 @@ async function runAudit() {
     email: sellerEmail,
     password: 'Password123!',
     role: 'seller',
-    bakeryName: 'Audit Sweet Bakery',
-    city: 'Karachi',
-    bio: 'Finest bakes for audit'
+    phone: '03001234567',
+    preferredLanguage: 'English',
+    termsAgreed: true
   });
   console.log('1. Seller signup status:', signupRes.status, 'DevOTP:', Boolean(signupRes.body.devOtp));
 
@@ -54,6 +62,13 @@ async function runAudit() {
     otp: signupRes.body.devOtp
   });
   const sellerId = verifyRes.body.user?.id;
+  const storeInfo = await request('POST', '/api/auth/complete-profile', {
+    bakeryName: 'Audit Sweet Bakery',
+    bio: 'Finest bakes for audit',
+    storeAddress: 'Karachi',
+    bakeryCategories: [(await request('GET', '/api/categories')).body.categories?.[0]?.name]
+  }, verifyRes.body.onboardingToken);
+  expect('1a. Seller sends store information status:', storeInfo.status, 200);
   console.log('1b. Seller verified with OTP. Account created, sellerStatus:', verifyRes.body.user?.sellerStatus);
 
   // Try login while Pending
@@ -65,8 +80,8 @@ async function runAudit() {
 
   // Admin approves seller
   const adminLogin = await request('POST', '/api/auth/login', {
-    email: 'bcsbs2212326@szabist.pk',
-    password: 'mm123456'
+    email: process.env.ADMIN_EMAIL,
+    password: process.env.ADMIN_PASSWORD
   });
   const adminToken = adminLogin.body.token;
 
@@ -101,11 +116,11 @@ async function runAudit() {
   // Verify item is NOT returned in guest/buyer browse
   const guestBrowse1 = await request('GET', '/api/items?search=Pistachio');
   const foundInBrowse1 = (guestBrowse1.body.items || []).some(i => i._id === itemId);
-  console.log('6. Guest search finds pending item?', foundInBrowse1, '(Expected: false)');
+  expect('6. Guest search finds pending item?', foundInBrowse1, false);
 
   // Verify item direct URL is 404 for guest
   const guestItemView1 = await request('GET', '/api/items/' + itemId);
-  console.log('7. Guest view pending item by id status:', guestItemView1.status, '(Expected: 404)');
+  expect('7. Guest view pending item by id status:', guestItemView1.status, 404);
 
   // Admin rejects item with reason
   const rejectItemRes = await request('PATCH', '/api/admin/items/' + itemId + '/reject', {
@@ -132,14 +147,17 @@ async function runAudit() {
   // Guest browse now finds item
   const guestBrowse2 = await request('GET', '/api/items?search=Pistachio');
   const foundInBrowse2 = (guestBrowse2.body.items || []).some(i => i._id === itemId);
-  console.log('12. Guest search finds approved item?', foundInBrowse2, '(Expected: true)');
+  expect('12. Guest search finds approved item?', foundInBrowse2, true);
 
   // Buyer signs up, verifies & logs in
   const buyerSignup = await request('POST', '/api/auth/register', {
     name: 'Audit Buyer',
     email: buyerEmail,
     password: 'Password123!',
-    role: 'buyer'
+    role: 'buyer',
+    phone: '03001234567',
+    preferredLanguage: 'English',
+    termsAgreed: true
   });
   await request('POST', '/api/auth/verify-otp', {
     email: buyerEmail,
@@ -156,7 +174,7 @@ async function runAudit() {
     itemId,
     quantity: 2
   }, buyerToken);
-  console.log('13. Buyer add to cart status:', addCartRes.status, 'Items in cart:', addCartRes.body.cart?.items?.length);
+  expect('13. Buyer add to cart status:', addCartRes.status, 200);
 
   // Checkout with COD
   const orderRes = await request('POST', '/api/orders', {
@@ -164,7 +182,7 @@ async function runAudit() {
     contactNumber: '03009998877',
     paymentMethod: 'COD'
   }, buyerToken);
-  console.log('14. Buyer checkout status:', orderRes.status, 'Orders created:', orderRes.body.orders?.length);
+  expect('14. Buyer checkout status:', orderRes.status, 201);
 
 
   // TEST B: NEGATIVE API TESTS
@@ -172,7 +190,7 @@ async function runAudit() {
 
   // B1: Buyer calling admin approve endpoint
   const b1 = await request('PATCH', '/api/admin/sellers/' + sellerId + '/status', { status: 'approved' }, buyerToken);
-  console.log('B1: Buyer calling admin seller approval status:', b1.status, '(Expected: 403)');
+  expect('B1: Buyer calling admin seller approval status:', b1.status, 403);
 
   // B2: Seller sending approvalStatus: 'Approved' on create
   const b2 = await request('POST', '/api/items', {
@@ -183,16 +201,16 @@ async function runAudit() {
     approvalStatus: 'Approved',
     images: ['https://images.unsplash.com/photo-1578985545062-69928b1d9587']
   }, sellerToken);
-  console.log('B2: Seller injects approvalStatus: Approved on create -> actual saved status:', b2.body.item?.approvalStatus, '(Expected: Pending)');
+  expect('B2: Seller injects approvalStatus: Approved on create -> actual saved status:', b2.body.item?.approvalStatus, 'Pending');
   const sneakyItemId = b2.body.item?._id;
 
   // B3: Guest or buyer opening Pending item by id
   const b3 = await request('GET', '/api/items/' + sneakyItemId, null, buyerToken);
-  console.log('B3: Buyer opening Pending item by id status:', b3.status, '(Expected: 404)');
+  expect('B3: Buyer opening Pending item by id status:', b3.status, 404);
 
   // B4: Buyer adding Pending item to cart
   const b4 = await request('POST', '/api/cart/items', { itemId: sneakyItemId, quantity: 1 }, buyerToken);
-  console.log('B4: Buyer adding Pending item to cart status:', b4.status, 'Message:', b4.body.message, '(Expected: 400 unavailable)');
+  expect('B4: Buyer adding Pending item to cart status:', b4.status, 400);
 
   // B5: Placing order with an item that became Pending after being added
   // First approve item
@@ -207,16 +225,16 @@ async function runAudit() {
     contactNumber: '03001234567',
     paymentMethod: 'COD'
   }, buyerToken);
-  console.log('B5: Order placement with item that became Pending status:', b5.status, 'Message:', b5.body.message, '(Expected: 400)');
+  expect('B5: Order placement with item that became Pending status:', b5.status, 400);
 
   // B6: Blocked seller approved items visible to customers
   // Admin blocks seller
   await request('PATCH', '/api/admin/users/' + sellerId + '/block', { reason: 'Audit test blocking' }, adminToken);
   const b6Browse = await request('GET', '/api/items?search=Pistachio');
   const b6Found = (b6Browse.body.items || []).some(i => i._id === itemId);
-  console.log('B6: Blocked seller item visible in customer browse?', b6Found, '(Expected: false)');
+  expect('B6: Blocked seller item visible in customer browse?', b6Found, false);
   const b6Profile = await request('GET', '/api/users/seller/' + sellerId);
-  console.log('B6: Blocked seller public profile status:', b6Profile.status, '(Expected: 404)');
+  expect('B6: Blocked seller public profile status:', b6Profile.status, 404);
 
   // B7: Pending seller creating an item
   const pendingSellerEmail = `pending.baker.${Date.now()}@gmail.com`;
@@ -225,14 +243,16 @@ async function runAudit() {
     email: pendingSellerEmail,
     password: 'Password123!',
     role: 'seller',
-    bakeryName: 'Pending Bakery 2'
+    phone: '03001234567',
+    preferredLanguage: 'English',
+    termsAgreed: true
   });
   await request('POST', '/api/auth/verify-otp', {
     email: pendingSellerEmail,
     otp: pReg.body.devOtp
   });
   const b7Login = await request('POST', '/api/auth/login', { email: pendingSellerEmail, password: 'Password123!' });
-  console.log('B7: Pending seller login status:', b7Login.status, 'Message:', b7Login.body.message, '(Expected: 403)');
+  expect('B7: Pending seller login status:', b7Login.status, 403);
 
 
   // TEST C: SELLER EDITS AN APPROVED ITEM -> DISAPPEARS
@@ -251,11 +271,11 @@ async function runAudit() {
   // Customer browse
   const browseAfterEdit = await request('GET', '/api/items?search=Pistachio');
   const visibleAfterEdit = (browseAfterEdit.body.items || []).some(i => i._id === itemId);
-  console.log('C3: Item visible after edit in customer browse?', visibleAfterEdit, '(Expected: false)');
+  expect('C3: Item visible after edit in customer browse?', visibleAfterEdit, false);
 
   // Direct URL by guest
   const directUrlAfterEdit = await request('GET', '/api/items/' + itemId);
-  console.log('C4: Direct URL after edit status:', directUrlAfterEdit.status, '(Expected: 404)');
+  expect('C4: Direct URL after edit status:', directUrlAfterEdit.status, 404);
 
   // Clean test artifacts
   console.log('\nCleaning test audit data...');
@@ -272,7 +292,7 @@ async function runAudit() {
   console.log('✓ Cleaned audit records.');
 
   console.log('\n==================================================');
-  console.log('ALL WORKFLOW & SECURITY AUDITS COMPLETED SUCCESSFULLY');
+  console.log('WORKFLOW & SECURITY AUDITS: ' + (problems.length ? problems.length + ' PROBLEM(S)' : 'ALL AS EXPECTED'));
   console.log('==================================================');
   process.exit(0);
 }
