@@ -10,7 +10,8 @@ import {
   Phone
 } from 'lucide-react';
 import { TIMING, EASING } from '../../animations/motion';
-import { paymentMethodLabel } from '../../config/orderConstants';
+import { paidWith } from '../../config/orderConstants';
+import PointsLines from '../../components/orders/PointsLines';
 
 const OrderConfirmationPage = () => {
   const location = useLocation();
@@ -161,6 +162,8 @@ const OrderConfirmationPage = () => {
                 </div>
               </div>
 
+              <PointsLines order={order} />
+
               {/* Dispatch Information */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-amber-50/50 p-3 rounded-xl border border-amber-100 text-bakery-700">
                 <div className="flex items-start gap-1.5">
@@ -180,7 +183,7 @@ const OrderConfirmationPage = () => {
               {/* Link to order's tracking page */}
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="text-xs text-bakery-500">
-                  Payment: <strong className="text-chocolate">{paymentMethodLabel(order.paymentMethod)} ({order.paymentStatus})</strong>
+                  Payment: <strong className="text-chocolate">{paidWith(order)} ({order.paymentStatus})</strong>
                 </div>
 
                 <Link

@@ -5,10 +5,17 @@ import {
   ORDER_STATUS,
   ORDER_LIFECYCLE,
   NEXT_ORDER_STATUS,
-  PAYMENT_METHOD,
   PAYMENT_STATUS
 } from '../config/orderConstants.js';
-import { getOrCreateWallet, debitWallet, creditWallet, undoDebit } from '../services/walletService.js';
+import {
+  amountPaid,
+  checkWalletCanPay,
+  payBaker,
+  readPaymentMethod,
+  readPointsToUse,
+  refundAsPoints,
+  takePayment
+} from '../services/paymentService.js';
 import { allOrNothing, UserFacingError } from '../utils/allOrNothing.js';
 import { createNotification } from '../services/notificationService.js';
 
@@ -75,19 +82,8 @@ export const createOrder = async (req, res) => {
       });
     }
 
-    // Payment method validation: COD or Demo Wallet
-    const normalizedMethod = (paymentMethod || PAYMENT_METHOD.COD).toString().trim().toLowerCase();
-    let resolvedPaymentMethod;
-    if (normalizedMethod === 'cod') {
-      resolvedPaymentMethod = PAYMENT_METHOD.COD;
-    } else if (normalizedMethod === 'wallet') {
-      resolvedPaymentMethod = PAYMENT_METHOD.WALLET;
-    } else {
-      return res.status(400).json({
-        success: false,
-        message: 'Please choose Cash on Delivery or Wallet.'
-      });
-    }
+    const chosenMethod = readPaymentMethod(paymentMethod);
+    const pointsToUse = readPointsToUse(req.body.pointsToUse);
 
     // Retrieve buyer's cart
     const cart = await Cart.findOne({ buyer: req.user._id }).populate({
@@ -176,15 +172,12 @@ export const createOrder = async (req, res) => {
       });
     }
 
-    if (resolvedPaymentMethod === PAYMENT_METHOD.WALLET) {
-      const buyerWallet = await getOrCreateWallet(req.user._id);
-      if (buyerWallet.balance < grandTotal) {
-        return res.status(400).json({
-          success: false,
-          message: 'Insufficient wallet balance'
-        });
-      }
-    }
+    await checkWalletCanPay({
+      buyerId: req.user._id,
+      total: grandTotal,
+      paymentMethod: chosenMethod,
+      pointsToUse
+    });
 
     const createdOrders = await allOrNothing(async (onUndo) => {
       // Take the cart first, so pressing "Place Order" twice cannot order it twice.
@@ -212,20 +205,20 @@ export const createOrder = async (req, res) => {
       }
 
       const orders = [];
+      let pointsLeft = pointsToUse;
       for (const { sellerId, sellerItems, totalAmount, orderNumber } of sellerEntries) {
-        const paidByWallet = resolvedPaymentMethod === PAYMENT_METHOD.WALLET;
-
-        if (paidByWallet) {
-          const payment = await debitWallet({
-            userId: req.user._id,
+        const payment = await takePayment(
+          {
+            buyerId: req.user._id,
             amount: totalAmount,
-            description: `Order Payment #${orderNumber}`,
-            method: 'Wallet',
-            orderNumber
-          });
-          if (!payment) throw new UserFacingError('Insufficient wallet balance');
-          onUndo(() => undoDebit({ userId: req.user._id, transaction: payment.transaction }));
-        }
+            orderNumber,
+            paymentMethod: chosenMethod,
+            pointsToUse: pointsLeft,
+            description: `Order Payment #${orderNumber}`
+          },
+          onUndo
+        );
+        pointsLeft -= payment.pointsUsed;
 
         const order = await Order.create({
           orderNumber,
@@ -236,14 +229,16 @@ export const createOrder = async (req, res) => {
           deliveryAddress: deliveryAddress.trim(),
           contactNumber: contactNumber.trim(),
           note: note ? note.trim() : '',
-          paymentMethod: resolvedPaymentMethod,
-          paymentStatus: paidByWallet ? PAYMENT_STATUS.COLLECTED : PAYMENT_STATUS.PENDING,
+          ...payment,
           status: ORDER_STATUS.PLACED,
           statusHistory: [
             {
               status: ORDER_STATUS.PLACED,
               timestamp: new Date(),
-              note: paidByWallet ? 'Order placed and paid from wallet' : 'Order placed by buyer'
+              note:
+                payment.paymentStatus === PAYMENT_STATUS.COLLECTED
+                  ? 'Order placed and paid from wallet'
+                  : 'Order placed by buyer'
             }
           ],
           rejectionReason: null
@@ -468,8 +463,7 @@ export const rejectOrder = async (req, res) => {
       });
     }
 
-    const refundDue =
-      order.paymentMethod === PAYMENT_METHOD.WALLET && order.paymentStatus === PAYMENT_STATUS.COLLECTED;
+    const refund = amountPaid(order);
 
     order = await allOrNothing(async (onUndo) => {
       const rejected = await moveOrder(
@@ -479,7 +473,7 @@ export const rejectOrder = async (req, res) => {
           note: reason.trim(),
           set: {
             rejectionReason: reason.trim(),
-            ...(refundDue && { paymentStatus: PAYMENT_STATUS.REFUNDED })
+            ...(refund > 0 && { paymentStatus: PAYMENT_STATUS.REFUNDED })
           },
           conflict: 'This order has already been processed'
         },
@@ -493,17 +487,7 @@ export const rejectOrder = async (req, res) => {
         onUndo(() => Item.updateOne({ _id: item }, { $inc: { stock: -quantity } }));
       }
 
-      if (refundDue) {
-        await creditWallet({
-          userId: rejected.buyer,
-          amount: rejected.totalAmount,
-          type: 'refund',
-          description: `Order Refund #${rejected.orderNumber} (Rejected)`,
-          method: 'Order Refund',
-          orderId: rejected._id,
-          orderNumber: rejected.orderNumber
-        });
-      }
+      if (refund > 0) await refundAsPoints(rejected, refund);
       return rejected;
     });
 
@@ -515,7 +499,7 @@ export const rejectOrder = async (req, res) => {
       type: 'order_update',
       title: `Order #${order.orderNumber} Rejected`,
       message: `Your order was rejected: "${order.rejectionReason}".${
-        order.paymentStatus === PAYMENT_STATUS.REFUNDED ? ' The money is back in your wallet.' : ''
+        refund > 0 ? ` You got ${refund.toLocaleString()} points in your wallet.` : ''
       }`,
       link: `/orders/${order._id}`
     });
@@ -646,18 +630,7 @@ export const updateOrderStatus = async (req, res) => {
         onUndo
       );
 
-      // A completed wallet order pays the seller; Cash on Delivery is simply marked as collected.
-      if (isCompleted && moved.paymentMethod === PAYMENT_METHOD.WALLET) {
-        await creditWallet({
-          userId: moved.seller,
-          amount: moved.totalAmount,
-          type: 'credit',
-          description: `Order Earnings #${moved.orderNumber}`,
-          method: 'Order Payout',
-          orderId: moved._id,
-          orderNumber: moved.orderNumber
-        });
-      }
+      if (isCompleted) await payBaker(moved);
       return moved;
     });
 

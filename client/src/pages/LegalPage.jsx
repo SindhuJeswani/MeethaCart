@@ -22,7 +22,8 @@ const policies = {
         title: 'Orders and payment',
         paragraphs: [
           'Item availability, preparation times, and fulfillment are managed by the seller. Review the item and order details before submitting an order, and provide a delivery address and contact number that can be used to coordinate delivery.',
-          'You choose how to pay at checkout: Cash on Delivery or the MeethaCart wallet. The wallet does not use real money.'
+          'You choose how to pay at checkout: Cash on Delivery or the MeethaCart wallet. The wallet does not use real money.',
+          'If a baker rejects an order, whatever you already paid comes back to your wallet as points. 1 point is worth Rs. 1. You can use points to pay for all or part of a later order.'
         ]
       },
       {
@@ -52,7 +53,7 @@ const policies = {
       {
         title: 'Information used by MeethaCart',
         paragraphs: [
-          'Depending on how you use the site, this can include your name, email address, password, account role, phone number, addresses, seller or bakery profile, item listings and images, cart contents, order details, and messages or notes you submit with an order.',
+          'Depending on how you use the site, this can include your name, email address, password, account role, phone number, addresses, seller or bakery profile, item listings and images, cart contents, order details, notes you submit with an order, custom requests and bids, and the messages you write in a chat.',
           'Passwords are hashed before they are stored. Email verification codes are used to verify an address and complete account sign-in or registration.'
         ]
       },
@@ -65,7 +66,7 @@ const policies = {
       {
         title: 'When information is shared',
         paragraphs: [
-          'To fulfill an order, relevant order and contact details are made available to the buyer and seller involved. Information may also be handled by service providers that support site operations, such as email delivery or hosting, and may be disclosed when required by law or needed to protect users and the service.'
+          'To fulfill an order, relevant order and contact details are made available to the buyer and seller involved. A chat can be read by the buyer and the baker in it. Information may also be handled by service providers that support site operations, such as email delivery or hosting, and may be disclosed when required by law or needed to protect users and the service.'
         ]
       },
       {

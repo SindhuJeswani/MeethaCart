@@ -5,7 +5,9 @@ import api from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import AnimatedCounter from '../../components/common/AnimatedCounter';
+import { useWallet } from '../../hooks/useWallet';
+import { splitPayment } from '../../config/orderConstants';
+import PaymentChoice from '../../components/orders/PaymentChoice';
 import {
   MapPin,
   Phone,
@@ -13,8 +15,7 @@ import {
   Banknote,
   AlertCircle,
   ArrowLeft,
-  Store,
-  Wallet
+  Store
 } from 'lucide-react';
 import { buttonTap } from '../../animations/motion';
 
@@ -28,31 +29,12 @@ const CheckoutPage = () => {
   const [contactNumber, setContactNumber] = useState(user?.phone || '');
   const [note, setNote] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('COD');
-  const [walletBalance, setWalletBalance] = useState(null);
+  const [usePoints, setUsePoints] = useState(false);
+  const wallet = useWallet(isAuthenticated && user?.role === 'buyer');
+  const { pointsUsed, rest } = splitPayment({ total: totalPrice, points: wallet?.points, usePoints });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const orderPlaced = useRef(false);
-
-  // Load buyer demo wallet balance
-  useEffect(() => {
-    let active = true;
-    const fetchWalletBalance = async () => {
-      try {
-        const res = await api.get('/wallet');
-        if (active && res.data?.success && res.data.wallet) {
-          setWalletBalance(res.data.wallet.balance ?? 0);
-        }
-      } catch {
-        // Wallet balance stays null if unable to load; server still validates on submit
-      }
-    };
-    if (isAuthenticated && user?.role === 'buyer') {
-      fetchWalletBalance();
-    }
-    return () => {
-      active = false;
-    };
-  }, [isAuthenticated, user?.role]);
 
   // Synchronize address and phone if user profile updates
   useEffect(() => {
@@ -120,7 +102,7 @@ const CheckoutPage = () => {
       return;
     }
 
-    if (paymentMethod === 'Wallet' && walletBalance !== null && walletBalance < totalPrice) {
+    if (paymentMethod === 'Wallet' && wallet && wallet.balance < rest) {
       setErrorMessage('Insufficient wallet balance. Please add money or choose Cash on Delivery.');
       return;
     }
@@ -131,7 +113,8 @@ const CheckoutPage = () => {
         deliveryAddress: deliveryAddress.trim(),
         contactNumber: contactNumber.trim(),
         note: note ? note.trim() : '',
-        paymentMethod
+        paymentMethod,
+        pointsToUse: pointsUsed
       });
 
       if (res.data?.success && res.data.orders) {
@@ -256,81 +239,14 @@ const CheckoutPage = () => {
                 <span>Payment</span>
               </h2>
 
-              <div className="space-y-3">
-                {/* COD Option */}
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('COD')}
-                  className={`w-full text-left p-4 rounded-xl border transition-colors flex items-start justify-between gap-3 cursor-pointer ${
-                    paymentMethod === 'COD'
-                      ? 'border-[#1C2B5E] bg-[#EEF0F6]'
-                      : 'border-bakery-200 bg-white hover:bg-bakery-50/60'
-                  }`}
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <Banknote className="w-4 h-4 text-chocolate shrink-0" />
-                      <h3 className="font-bold text-chocolate text-sm">Cash on Delivery (COD)</h3>
-                    </div>
-                    <p className="text-xs text-bakery-700 leading-relaxed">
-                      Pay in cash when your order arrives
-                    </p>
-                  </div>
-                  <div
-                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${
-                      paymentMethod === 'COD'
-                        ? 'border-[#1C2B5E] bg-caramel'
-                        : 'border-bakery-300 bg-white'
-                    }`}
-                  >
-                    {paymentMethod === 'COD' && <div className="w-2 h-2 rounded-full bg-white" />}
-                  </div>
-                </button>
-
-                {/* Demo Wallet Option */}
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('Wallet')}
-                  className={`w-full text-left p-4 rounded-xl border transition-colors flex items-start justify-between gap-3 cursor-pointer ${
-                    paymentMethod === 'Wallet'
-                      ? 'border-[#1C2B5E] bg-[#EEF0F6]'
-                      : 'border-bakery-200 bg-white hover:bg-bakery-50/60'
-                  }`}
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <Wallet className="w-4 h-4 text-chocolate shrink-0" />
-                      <h3 className="font-bold text-chocolate text-sm">Wallet</h3>
-                    </div>
-                    <p className="text-xs text-bakery-700 leading-relaxed">
-                      If the baker rejects your order, the money goes back to your wallet
-                    </p>
-                    <div className="pt-1 flex items-center gap-3 text-xs">
-                      <span className="font-semibold text-chocolate">
-                        Balance: Rs. {walletBalance === null ? '...' : walletBalance.toLocaleString()}
-                      </span>
-                      {walletBalance !== null && walletBalance < totalPrice && (
-                        <Link
-                          to="/wallet"
-                          onClick={(e) => e.stopPropagation()}
-                          className="text-caramel hover:underline font-bold"
-                        >
-                          Add money
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                  <div
-                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${
-                      paymentMethod === 'Wallet'
-                        ? 'border-[#1C2B5E] bg-caramel'
-                        : 'border-bakery-300 bg-white'
-                    }`}
-                  >
-                    {paymentMethod === 'Wallet' && <div className="w-2 h-2 rounded-full bg-white" />}
-                  </div>
-                </button>
-              </div>
+              <PaymentChoice
+                total={totalPrice}
+                wallet={wallet}
+                method={paymentMethod}
+                onMethod={setPaymentMethod}
+                usePoints={usePoints}
+                onUsePoints={setUsePoints}
+              />
             </div>
           </div>
 
@@ -398,10 +314,16 @@ const CheckoutPage = () => {
                   <span>Items</span>
                   <span className="font-semibold text-chocolate">Rs. {totalPrice.toLocaleString()}</span>
                 </div>
+                {pointsUsed > 0 && (
+                  <div className="flex justify-between text-bakery-600">
+                    <span>Points used</span>
+                    <span className="font-semibold text-chocolate">- Rs. {pointsUsed.toLocaleString()}</span>
+                  </div>
+                )}
                 <div className="border-t border-bakery-200 pt-2 flex justify-between text-base font-bold text-chocolate">
-                  <span>Total</span>
+                  <span>{pointsUsed > 0 ? 'Left to pay' : 'Total'}</span>
                   <span className="text-caramel font-serif text-xl">
-                    Rs. <AnimatedCounter value={totalPrice} />
+                    Rs. {rest.toLocaleString()}
                   </span>
                 </div>
               </div>
@@ -420,7 +342,7 @@ const CheckoutPage = () => {
                   </>
                 ) : (
                   <>
-                    <span>Place Order (Rs. {totalPrice.toLocaleString()})</span>
+                    <span>Place Order{rest > 0 ? ` (Rs. ${rest.toLocaleString()})` : ''}</span>
                   </>
                 )}
               </motion.button>

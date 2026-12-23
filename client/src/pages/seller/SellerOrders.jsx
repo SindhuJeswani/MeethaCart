@@ -10,8 +10,8 @@ import {
   ORDER_STATUS,
   NEXT_ORDER_STATUS,
   PAYMENT_STATUS,
-  PAYMENT_METHOD,
-  paymentMethodLabel
+  cashDue,
+  paidWith
 } from '../../config/orderConstants';
 import {
   Package,
@@ -304,7 +304,7 @@ const SellerOrders = () => {
                             : 'bg-amber-50 text-amber-800 border-amber-200'
                         }`}
                       >
-                        {order.paymentMethod || PAYMENT_METHOD.COD}: {order.paymentStatus}
+                        {paidWith(order)}: {order.paymentStatus}
                       </span>
                     </div>
                     <p className="text-xs text-bakery-600">
@@ -396,7 +396,13 @@ const SellerOrders = () => {
                   {/* Actions Bar */}
                   <div className="pt-4 flex flex-wrap items-center justify-between gap-3 border-t border-bakery-200">
                     <div className="text-sm text-bakery-600">
-                      Payment method: <strong className="text-chocolate">{paymentMethodLabel(order.paymentMethod)}</strong>
+                      Payment: <strong className="text-chocolate">{paidWith(order)}</strong>
+                      {order.pointsUsed > 0 && cashDue(order) > 0 && (
+                        <>
+                          {' '}· Cash to collect:{' '}
+                          <strong className="text-chocolate whitespace-nowrap">Rs. {cashDue(order).toLocaleString()}</strong>
+                        </>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-2">

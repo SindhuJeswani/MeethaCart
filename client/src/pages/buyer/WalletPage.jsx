@@ -41,6 +41,7 @@ const WalletPage = () => {
   const { demoWalletMaxTopup } = useSettings();
 
   const [balance, setBalance] = useState(0);
+  const [points, setPoints] = useState(0);
   const [transactions, setTransactions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -60,6 +61,7 @@ const WalletPage = () => {
       const res = await api.get('/wallet');
       if (res.data?.success && res.data.wallet) {
         setBalance(res.data.wallet.balance ?? 0);
+        setPoints(res.data.wallet.points ?? 0);
         setTransactions(res.data.wallet.transactions || []);
       } else {
         setLoadError('Unable to load wallet. Please try again later.');
@@ -105,6 +107,7 @@ const WalletPage = () => {
 
       if (res.data?.success && res.data.wallet) {
         setBalance(res.data.wallet.balance ?? 0);
+        setPoints(res.data.wallet.points ?? 0);
         setTransactions(res.data.wallet.transactions || []);
         setStatusModal({
           type: 'success',
@@ -139,7 +142,7 @@ const WalletPage = () => {
           </h1>
           <p className="text-sm text-bakery-600 mt-1">
             {isBuyer
-              ? 'Add money, pay for orders and get refunds'
+              ? 'Add money, pay for orders and get refunds as points'
               : 'Money from orders paid by wallet'}
           </p>
         </div>
@@ -178,17 +181,28 @@ const WalletPage = () => {
         animate="visible"
         className="rounded-2xl bg-chocolate text-white p-5 sm:p-6"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div className="space-y-1">
-            <span className="block text-sm text-white/80">Balance</span>
-            <div className="text-3xl sm:text-4xl font-serif font-bold text-white">
-              Rs. {isLoading ? '...' : <AnimatedCounter value={balance} />}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="flex flex-wrap gap-x-12 gap-y-6">
+            <div className="space-y-1">
+              <span className="block text-sm text-white/80">Money</span>
+              <div className="text-3xl sm:text-4xl font-serif font-bold text-white">
+                Rs. {isLoading ? '...' : <AnimatedCounter value={balance} />}
+              </div>
+              <p className="text-sm text-white/80">
+                {isBuyer
+                  ? 'You can use this at checkout'
+                  : 'Added when an order paid by wallet or points is completed'}
+              </p>
             </div>
-            <p className="text-sm text-white/80">
-              {isBuyer
-                ? 'You can use this at checkout'
-                : 'Added when an order paid by wallet is completed'}
-            </p>
+            {isBuyer && (
+              <div className="space-y-1">
+                <span className="block text-sm text-white/80">Points</span>
+                <div className="text-3xl sm:text-4xl font-serif font-bold text-white">
+                  {isLoading ? '...' : <AnimatedCounter value={points} />}
+                </div>
+                <p className="text-sm text-white/80">Refunds come here. 1 point is worth Rs. 1</p>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-2.5">
@@ -396,7 +410,10 @@ const WalletPage = () => {
                           isCredit ? 'text-emerald-700' : 'text-chocolate'
                         }`}
                       >
-                        {isCredit ? '+' : '-'}Rs. {tx.amount?.toLocaleString()}
+                        {isCredit ? '+' : '-'}
+                        {tx.unit === 'points'
+                          ? `${tx.amount?.toLocaleString()} points`
+                          : `Rs. ${tx.amount?.toLocaleString()}`}
                       </span>
                       <span className="block text-[11px] text-bakery-500 capitalize">
                         {tx.type}

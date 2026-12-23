@@ -1,6 +1,9 @@
 import mongoose from 'mongoose';
 import { Wallet } from '../models/Wallet.js';
 
+/** Where each kind of wallet value is kept. */
+const HELD_IN = { money: 'balance', points: 'points' };
+
 /**
  * Generate a unique readable demo transaction ID
  */
@@ -35,11 +38,12 @@ export const getOrCreateWallet = async (userId) => {
 };
 
 /**
- * Credit funds (top-up, refund, or seller payout) to a user's demo wallet.
+ * Add money (top-up, seller payout) or points (refund) to a user's wallet.
  */
 export const creditWallet = async ({
   userId,
   amount,
+  unit = 'money',
   type = 'credit',
   description,
   method = 'Wallet',
@@ -57,6 +61,7 @@ export const creditWallet = async ({
     transactionId: generateTransactionId(),
     type,
     amount: numericAmount,
+    unit,
     description,
     method,
     orderId,
@@ -68,7 +73,7 @@ export const creditWallet = async ({
   const updatedWallet = await Wallet.findOneAndUpdate(
     { user: userId },
     {
-      $inc: { balance: numericAmount },
+      $inc: { [HELD_IN[unit]]: numericAmount },
       $push: {
         transactions: {
           $each: [tx],
@@ -83,12 +88,13 @@ export const creditWallet = async ({
 };
 
 /**
- * Atomically debit funds from a user's demo wallet if balance is sufficient.
- * Returns null if balance is insufficient.
+ * Take money or points from a user's wallet in one step.
+ * Returns null, and takes nothing, if there is not enough.
  */
 export const debitWallet = async ({
   userId,
   amount,
+  unit = 'money',
   description,
   method = 'Wallet Payment',
   orderId = null,
@@ -106,6 +112,7 @@ export const debitWallet = async ({
     transactionId: generateTransactionId(),
     type: 'debit',
     amount: numericAmount,
+    unit,
     description,
     method,
     orderId,
@@ -117,10 +124,10 @@ export const debitWallet = async ({
   const updatedWallet = await Wallet.findOneAndUpdate(
     {
       user: userId,
-      balance: { $gte: numericAmount }
+      [HELD_IN[unit]]: { $gte: numericAmount }
     },
     {
-      $inc: { balance: -numericAmount },
+      $inc: { [HELD_IN[unit]]: -numericAmount },
       $push: {
         transactions: {
           $each: [tx],
@@ -139,14 +146,14 @@ export const debitWallet = async ({
 };
 
 /**
- * Takes back a payment whose order could not be created: the money returns and the entry disappears,
+ * Takes back a payment whose order could not be created: the money or points return and the entry disappears,
  * so the wallet looks as if nothing happened (SRS 4.16 and 4.26).
  */
 export const undoDebit = ({ userId, transaction }) =>
   Wallet.updateOne(
     { user: userId, 'transactions._id': transaction._id },
     {
-      $inc: { balance: transaction.amount },
+      $inc: { [HELD_IN[transaction.unit]]: transaction.amount },
       $pull: { transactions: { _id: transaction._id } }
     }
   );

@@ -167,7 +167,7 @@ async function run() {
     const wAfterOrder = await reqJson('/wallet', 'GET', buyerToken);
     assert('Buyer wallet debited to 1000 PKR', wAfterOrder.data.wallet.balance === 1000);
 
-    // 5. Reject order -> Buyer refunded to 4000 PKR
+    // 5. Reject order -> the 3000 comes back as points, the money stays at 1000
     const order1Id = okOrder.data.orders[0]._id;
     const rejectRes = await reqJson(`/orders/${order1Id}/reject`, 'PATCH', sellerToken, {
       reason: 'Out of fresh cream'
@@ -179,12 +179,13 @@ async function run() {
 
     const wAfterRefund = await reqJson('/wallet', 'GET', buyerToken);
     assert(
-      'Buyer wallet refunded back to 4000 PKR with refund tx',
-      wAfterRefund.data.wallet.balance === 4000 &&
+      'Buyer gets 3000 points back with a refund entry',
+      wAfterRefund.data.wallet.balance === 1000 &&
+        wAfterRefund.data.wallet.points === 3000 &&
         wAfterRefund.data.wallet.transactions[0].type === 'refund'
     );
 
-    // 6. Place another Wallet order (1500) and complete it -> Seller credited 1500
+    // 6. Pay another order (1500) with points and complete it -> Seller credited 1500 in money
     await Cart.findOneAndUpdate(
       { buyer: buyer._id },
       { items: [{ item: item._id, quantity: 1, price: 1500 }] },
@@ -193,7 +194,8 @@ async function run() {
     const order2Res = await reqJson('/orders', 'POST', buyerToken, {
       deliveryAddress: 'DHA Phase 6, Karachi',
       contactNumber: '03001234567',
-      paymentMethod: 'Wallet'
+      paymentMethod: 'Wallet',
+      pointsToUse: 1500
     });
     const order2Id = order2Res.data.orders[0]._id;
 

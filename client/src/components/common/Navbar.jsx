@@ -24,7 +24,8 @@ import {
   Home,
   Wallet,
   Bell,
-  Sparkles
+  Gavel,
+  MessageCircle
 } from 'lucide-react';
 import { FEATURES } from '../../config/features';
 import { buttonTap, TIMING, EASING } from '../../animations/motion';
@@ -41,6 +42,12 @@ const Navbar = () => {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [unreadChats, setUnreadChats] = useState(0);
+  const userId = user?._id;
+  const canChat = FEATURES.MESSAGES_AND_CHAT && (user?.role === 'buyer' || user?.role === 'seller');
+  // Bakers see the requests of buyers, everybody else sees their own. Visitors are asked to sign in first.
+  const biddingPage = user?.role === 'seller' ? '/seller/custom-requests' : '/custom-requests';
+  const showBidding = FEATURES.CUSTOM_REQUESTS_BIDDING && user?.role !== 'admin';
   const userMenuRef = useRef(null);
 
   // Say why the session ended (blocked, expired) after the user has been signed out
@@ -67,30 +74,55 @@ const Navbar = () => {
       }
     };
 
+    const fetchUnreadChats = async () => {
+      if (!canChat) return;
+      try {
+        const res = await api.get('/chats/unread');
+        if (active) setUnreadChats(res.data.unread);
+      } catch {
+        // the next check tries again
+      }
+    };
+    const catchUp = () => {
+      fetchUnread();
+      fetchUnreadChats();
+      window.dispatchEvent(new CustomEvent('chats:refresh'));
+    };
+
     const socket = connectLiveUpdates(token);
-    socket.on('connect', fetchUnread);
+    socket.on('connect', catchUp);
     socket.on('notification:new', (notification) => {
       setUnreadNotifications((count) => count + 1);
       toast.info(`${notification.title}: ${notification.message}`, 6000);
       window.dispatchEvent(new CustomEvent('notifications:new', { detail: notification }));
+    });
+    socket.on('chat:message', (event) => {
+      window.dispatchEvent(new CustomEvent('chats:message', { detail: event }));
+      const isOnScreen = window.location.pathname === `/chats/${event.chatId}`;
+      if (event.message.sender === userId || isOnScreen) return;
+      setUnreadChats((count) => count + 1);
+      toast.info(`${event.from}: ${event.message.text}`, 6000);
     });
     socket.on('account:blocked', ({ message }) =>
       window.dispatchEvent(new CustomEvent('auth:logout', { detail: message }))
     );
 
     fetchUnread();
+    fetchUnreadChats();
     const interval = setInterval(() => {
-      if (!socket.connected) fetchUnread();
+      if (!socket.connected) catchUp();
     }, 15000);
     window.addEventListener('notifications:updated', fetchUnread);
+    window.addEventListener('chats:read', fetchUnreadChats);
 
     return () => {
       active = false;
       socket.disconnect();
       clearInterval(interval);
       window.removeEventListener('notifications:updated', fetchUnread);
+      window.removeEventListener('chats:read', fetchUnreadChats);
     };
-  }, [isAuthenticated, token, toast]);
+  }, [isAuthenticated, token, toast, userId, canChat]);
 
   // Close user dropdown when clicking outside
   useEffect(() => {
@@ -132,7 +164,8 @@ const Navbar = () => {
 
   const navLinks = [
     { to: '/', label: 'Home', icon: Home },
-    { to: '/items', label: 'Browse Items', icon: Compass }
+    { to: '/items', label: 'Browse Items', icon: Compass },
+    ...(showBidding ? [{ to: biddingPage, label: 'Bidding', icon: Gavel }] : [])
   ];
 
   const roleLabel = (() => {
@@ -214,6 +247,21 @@ const Navbar = () => {
               <span>Browse Items</span>
             </Link>
 
+            {/* Desktop Bidding Link */}
+            {showBidding && (
+              <Link
+                to={biddingPage}
+                className={`hidden sm:inline-flex md:hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                  isActive(biddingPage)
+                    ? 'bg-white/20 text-white font-semibold shadow-xs'
+                    : 'text-amber-100/80 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                <Gavel className="w-3.5 h-3.5 text-amber-300/90 shrink-0" />
+                <span>Bidding</span>
+              </Link>
+            )}
+
             {/* Notifications Bell (authenticated users) */}
             {isAuthenticated && FEATURES.NOTIFICATIONS && (
               <Link
@@ -230,6 +278,27 @@ const Navbar = () => {
                 {unreadNotifications > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center shadow-xs">
                     {unreadNotifications > 9 ? '9+' : unreadNotifications}
+                  </span>
+                )}
+              </Link>
+            )}
+
+            {/* Chats (buyers and bakers) */}
+            {canChat && (
+              <Link
+                to="/chats"
+                className={`relative inline-flex items-center justify-center p-2 rounded-full transition-colors ${
+                  isActive('/chats')
+                    ? 'bg-white/20 text-white shadow-xs'
+                    : 'text-amber-100/90 hover:text-white hover:bg-white/10'
+                }`}
+                title="Chats"
+                aria-label="Chats"
+              >
+                <MessageCircle className="w-4 h-4 text-amber-300 shrink-0" />
+                {unreadChats > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center shadow-xs">
+                    {unreadChats > 9 ? '9+' : unreadChats}
                   </span>
                 )}
               </Link>
@@ -356,25 +425,14 @@ const Navbar = () => {
                           </Link>
                         )}
 
-                        {user?.role === 'buyer' && FEATURES.CUSTOM_REQUESTS_BIDDING && (
+                        {showBidding && (
                           <Link
-                            to="/custom-requests"
+                            to={biddingPage}
                             onClick={() => setUserMenuOpen(false)}
                             className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-amber-100 hover:text-white hover:bg-white/10 transition-colors"
                           >
-                            <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
-                            <span>Custom Requests</span>
-                          </Link>
-                        )}
-
-                        {user?.role === 'seller' && FEATURES.CUSTOM_REQUESTS_BIDDING && (
-                          <Link
-                            to="/seller/custom-requests"
-                            onClick={() => setUserMenuOpen(false)}
-                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-amber-100 hover:text-white hover:bg-white/10 transition-colors"
-                          >
-                            <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
-                            <span>Custom Requests</span>
+                            <Gavel className="w-4 h-4 text-amber-300 shrink-0" />
+                            <span>Bidding</span>
                           </Link>
                         )}
 

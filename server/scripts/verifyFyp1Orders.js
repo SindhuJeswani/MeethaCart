@@ -23,6 +23,7 @@ const rival = await makeUser('seller');
 const fund = (user, amount) =>
   creditWallet({ userId: user.id, amount, description: 'Test funds', method: 'Card' });
 const balance = async (user) => (await getOrCreateWallet(user.id)).balance;
+const points = async (user) => (await getOrCreateWallet(user.id)).points;
 const historySize = async (user) => (await Wallet.findOne({ user: user.id })).transactions.length;
 const delivery = { deliveryAddress: 'House 1, Karachi', contactNumber: '03001234567' };
 const checkout = (buyer, paymentMethod = 'Wallet') =>
@@ -103,7 +104,7 @@ await section('4.17-4.19 Accept, reject and complete an order', async () => {
   const r = await placeOrder();
   const reject = () => request('PATCH', `/orders/${r.order._id}/reject`, { token: seller.token, body: { reason: 'No oven' } });
   const rejected = await Promise.all([reject(), reject()]);
-  check('rejecting twice refunds once', (await balance(r.buyer)) === 5000, `balance ${await balance(r.buyer)}, ${statuses(rejected)}`);
+  check('rejecting twice refunds once, as points', (await points(r.buyer)) === 1000 && (await balance(r.buyer)) === 4000, `points ${await points(r.buyer)}, ${statuses(rejected)}`);
   check('rejecting twice returns the stock once', (await Item.findById(r.item._id)).stock === 10);
 
   const f = await placeOrder();
@@ -112,7 +113,7 @@ await section('4.17-4.19 Accept, reject and complete an order', async () => {
   const afterFailure = await Order.findById(f.order._id);
   check('if the refund fails the order stays open to retry', broken.status === 500 && afterFailure.status === 'Placed' && afterFailure.statusHistory.length === 1, `${broken.status} ${afterFailure.status}`);
   const retried = await request('PATCH', `/orders/${f.order._id}/reject`, { token: seller.token, body: { reason: 'No oven' } });
-  check('retrying the rejection then refunds the buyer', retried.status === 200 && (await balance(f.buyer)) === 5000);
+  check('retrying the rejection then refunds the buyer', retried.status === 200 && (await points(f.buyer)) === 1000);
 });
 
 await section('4.21 Wallet follows the admin setting', async () => {

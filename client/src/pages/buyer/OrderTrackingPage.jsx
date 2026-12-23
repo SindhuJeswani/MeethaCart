@@ -4,7 +4,8 @@ import { motion } from 'framer-motion';
 import api from '../../services/api';
 import { dateAndTime } from '../../utils/dates';
 import { useAuth } from '../../context/AuthContext';
-import { ORDER_STATUS, ORDER_LIFECYCLE } from '../../config/orderConstants';
+import { ORDER_STATUS, ORDER_LIFECYCLE, paidWith, refundNote } from '../../config/orderConstants';
+import PointsLines from '../../components/orders/PointsLines';
 import {
   PackageCheck,
   CheckCircle2,
@@ -175,7 +176,7 @@ const OrderTrackingPage = () => {
             </h3>
           </div>
           <p className="text-xs text-red-800 leading-relaxed pl-8">
-            You will not be charged.
+            {refundNote(order)}
           </p>
           <div className="mt-3 pl-8">
             <div className="p-3.5 rounded-xl bg-white border border-red-200 text-xs">
@@ -221,7 +222,7 @@ const OrderTrackingPage = () => {
                     : 'bg-amber-100 text-amber-800 border-amber-300'
                 }`}
               >
-                {order.paymentMethod || 'COD'} · {order.paymentStatus}
+                {paidWith(order)} · {order.paymentStatus}
               </span>
             </div>
           </div>
@@ -346,6 +347,7 @@ const OrderTrackingPage = () => {
               Rs. {order.totalAmount?.toLocaleString()}
             </span>
           </div>
+          <PointsLines order={order} />
         </div>
 
         {/* Dispatch & Delivery Details */}

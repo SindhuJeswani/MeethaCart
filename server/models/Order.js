@@ -114,6 +114,12 @@ const orderSchema = new mongoose.Schema(
       default: PAYMENT_METHOD.COD,
       required: true
     },
+    // The part of the total that was paid with wallet points.
+    pointsUsed: {
+      type: Number,
+      default: 0,
+      min: [0, 'Points used cannot be negative']
+    },
     paymentStatus: {
       type: String,
       enum: [PAYMENT_STATUS.PENDING, PAYMENT_STATUS.COLLECTED, PAYMENT_STATUS.REFUNDED],

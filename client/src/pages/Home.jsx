@@ -3,12 +3,16 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, ShoppingBag, Store, Search, PackageCheck, UtensilsCrossed } from 'lucide-react';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import ItemCard from '../components/items/ItemCard';
 import ProductShowcaseSlider from '../components/items/ProductShowcaseSlider';
 import heroImg from '../assets/hero.jpg';
 import { buttonTap, TIMING, EASING } from '../animations/motion';
 
 const Home = () => {
+  const { user } = useAuth();
+  const isBaker = user?.role === 'seller';
+  const biddingPage = isBaker ? '/seller/custom-requests' : '/custom-requests';
   const [categories, setCategories] = useState([]);
   const [latestItems, setLatestItems] = useState([]);
   const [availableCount, setAvailableCount] = useState(0);
@@ -157,6 +161,27 @@ const Home = () => {
       {/* 2.5 PRODUCT SHOWCASE FLASH SLIDER */}
       <ProductShowcaseSlider />
 
+      {/* 2.6 BIDDING STRIP */}
+      {user?.role !== 'admin' && (
+        <section className="page-container">
+          <div className="card-bakery p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="font-serif font-bold text-chocolate text-base sm:text-lg">
+                {isBaker ? 'Buyers are asking for custom orders' : 'Need something special?'}
+              </h2>
+              <p className="text-xs sm:text-sm text-bakery-600">
+                {isBaker
+                  ? 'Accept a request, send your own price or ask the buyer a question.'
+                  : 'Post what you want with your budget. Bakers answer with a price and you pick one.'}
+              </p>
+            </div>
+            <Link to={biddingPage} className="btn-primary shrink-0 whitespace-nowrap">
+              {isBaker ? 'See requests' : 'Start bidding'}
+            </Link>
+          </div>
+        </section>
+      )}
+
       {/* 3. LATEST ITEMS GRID */}
       <motion.section
         initial={{ opacity: 0, y: 15 }}
@@ -267,7 +292,7 @@ const Home = () => {
               transition={{ duration: 0.15 }}
             >
               <Link
-                to="/items"
+                to={biddingPage}
                 className="card-bakery h-full flex items-start gap-3 p-5 group"
               >
                 <div className="w-10 h-10 rounded-xl bg-[#EEF0F6] flex items-center justify-center shrink-0 text-chocolate">

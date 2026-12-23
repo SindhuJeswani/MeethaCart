@@ -2,10 +2,16 @@ import { CustomRequest } from '../models/CustomRequest.js';
 import { Bid } from '../models/Bid.js';
 import { Order } from '../models/Order.js';
 import { User } from '../models/User.js';
-import { ORDER_STATUS, PAYMENT_METHOD, PAYMENT_STATUS } from '../config/orderConstants.js';
-import { debitWallet, undoDebit } from '../services/walletService.js';
+import { ORDER_STATUS } from '../config/orderConstants.js';
+import {
+  checkWalletCanPay,
+  readPaymentMethod,
+  readPointsToUse,
+  takePayment
+} from '../services/paymentService.js';
 import { createNotification, notifyMany } from '../services/notificationService.js';
 import { closeExpiredRequests, releaseOpenBids } from '../services/customRequestService.js';
+import { chatsByRequest } from '../services/chatService.js';
 import { getSettings } from '../services/settingsService.js';
 import { allOrNothing, UserFacingError } from '../utils/allOrNothing.js';
 import { isBlocked } from '../utils/accountStatus.js';
@@ -163,9 +169,11 @@ export const getMyCustomRequests = async (req, res) => {
       bidsByReq.get(key).push(b);
     }
 
+    const chats = await chatsByRequest(req.user, requestIds);
     const enriched = requests.map((r) => ({
       ...r,
-      bids: bidsByReq.get(r._id.toString()) || []
+      bids: bidsByReq.get(r._id.toString()) || [],
+      chats: chats.get(r._id.toString()) || []
     }));
 
     return res.status(200).json({
@@ -304,8 +312,10 @@ export const getOpenCustomRequests = async (req, res) => {
       }
     }
 
+    const chats = await chatsByRequest(req.user, requestIds);
     const enriched = requests.map((r) => ({
       ...r,
+      chatUnread: chats.get(r._id.toString())?.[0].unread || 0,
       bidCount: countByReq.get(r._id.toString()) || 0,
       myActiveBid: myBidsByReq.get(r._id.toString()) || null
     }));
@@ -322,8 +332,37 @@ export const getOpenCustomRequests = async (req, res) => {
   }
 };
 
+/** The offer of a baker who pressed Accept: the buyer's own budget and date. */
+const offerAtBudget = (request, budgetSeen) => {
+  if (!request.budget) {
+    throw new UserFacingError('This request has no budget. Please place a bid with your price');
+  }
+  if (Number(budgetSeen) !== request.budget) {
+    throw new UserFacingError(
+      `The budget is now Rs. ${request.budget.toLocaleString()}. Please check the request again`,
+      409
+    );
+  }
+  return {
+    price: request.budget,
+    deliveryTime: 'By the date you need it',
+    note: 'I can make this for your budget',
+    acceptsBudget: true
+  };
+};
+
+/** The offer of a baker who filled in the bid form. */
+const offerFromForm = ({ price, deliveryTime, note }) => {
+  const amount = Number(price);
+  if (!Number.isFinite(amount) || amount <= 0) throw new UserFacingError('Price must be a positive number');
+  if (!deliveryTime?.trim() || !note?.trim()) {
+    throw new UserFacingError('Delivery time and a note are required');
+  }
+  return { price: Math.round(amount), deliveryTime: deliveryTime.trim(), note: note.trim() };
+};
+
 /**
- * @desc    Submit a bid on an open custom request (Approved Seller)
+ * @desc    Bid on an open custom request, or accept it at the buyer's budget (Approved Seller)
  * @route   POST /api/custom-requests/:id/bids
  * @access  Protected (Approved Seller)
  */
@@ -363,21 +402,10 @@ export const submitBid = async (req, res) => {
       });
     }
 
-    const { price, deliveryTime, note } = req.body;
-    const numericPrice = Number(price);
-    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Price must be a positive number'
-      });
-    }
-
-    if (!deliveryTime?.trim() || !note?.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: 'Delivery time and a note are required'
-      });
-    }
+    const offer =
+      String(req.body.acceptsBudget) === 'true'
+        ? offerAtBudget(request, req.body.budget)
+        : offerFromForm(req.body);
 
     const images = Array.isArray(req.files)
       ? req.files.map((f) => `/uploads/${f.filename}`)
@@ -386,18 +414,20 @@ export const submitBid = async (req, res) => {
     const bid = await Bid.create({
       request: request._id,
       seller: req.user._id,
-      price: Math.round(numericPrice),
-      deliveryTime: deliveryTime.trim(),
-      note: note.trim(),
+      ...offer,
       images,
       status: 'Active'
     });
 
+    const bakery = req.user.bakeryName || req.user.name;
+    const amount = `Rs. ${bid.price.toLocaleString()}`;
     await createNotification({
       recipient: request.buyer,
       type: 'new_bid',
-      title: `New Bid on "${request.title}"`,
-      message: `${req.user.bakeryName || req.user.name} placed a bid of Rs. ${bid.price.toLocaleString()} (${bid.deliveryTime}).`,
+      title: bid.acceptsBudget ? `"${request.title}" was accepted` : `New Bid on "${request.title}"`,
+      message: bid.acceptsBudget
+        ? `${bakery} accepted your request for ${amount}`
+        : `${bakery} placed a bid of ${amount} (${bid.deliveryTime}).`,
       link: '/custom-requests'
     });
 
@@ -479,18 +509,8 @@ export const acceptBid = async (req, res) => {
       });
     }
 
-    const normalizedMethod = (paymentMethod || PAYMENT_METHOD.COD).toString().trim().toLowerCase();
-    let resolvedPaymentMethod;
-    if (normalizedMethod === 'cod') {
-      resolvedPaymentMethod = PAYMENT_METHOD.COD;
-    } else if (normalizedMethod === 'wallet') {
-      resolvedPaymentMethod = PAYMENT_METHOD.WALLET;
-    } else {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid payment method. Choose COD or Wallet.'
-      });
-    }
+    const chosenMethod = readPaymentMethod(paymentMethod);
+    const pointsToUse = readPointsToUse(req.body.pointsToUse);
 
     const request = await CustomRequest.findById(req.params.id);
     if (!request || request.status === 'Removed') {
@@ -518,8 +538,13 @@ export const acceptBid = async (req, res) => {
       return res.status(400).json({ success: false, message: 'This baker is no longer available' });
     }
 
+    await checkWalletCanPay({
+      buyerId: req.user._id,
+      total: bid.price,
+      paymentMethod: chosenMethod,
+      pointsToUse
+    });
     const orderNumber = generateOrderNumber();
-    const paidByWallet = resolvedPaymentMethod === PAYMENT_METHOD.WALLET;
 
     const { order, closedRequest } = await allOrNothing(async (onUndo) => {
       // Close the request first: only one acceptance can win, so there is exactly one order.
@@ -542,17 +567,17 @@ export const acceptBid = async (req, res) => {
       if (!wonBid) throw new UserFacingError('Active bid not found.', 404);
       onUndo(() => Bid.updateOne({ _id: bid._id }, { $set: { status: 'Active' } }));
 
-      if (paidByWallet) {
-        const payment = await debitWallet({
-          userId: req.user._id,
+      const payment = await takePayment(
+        {
+          buyerId: req.user._id,
           amount: bid.price,
-          description: `Custom Order Payment #${orderNumber}`,
-          method: 'Wallet',
-          orderNumber
-        });
-        if (!payment) throw new UserFacingError('Insufficient wallet balance');
-        onUndo(() => undoDebit({ userId: req.user._id, transaction: payment.transaction }));
-      }
+          orderNumber,
+          paymentMethod: chosenMethod,
+          pointsToUse,
+          description: `Custom Order Payment #${orderNumber}`
+        },
+        onUndo
+      );
 
       const created = await Order.create({
         orderNumber,
@@ -565,21 +590,26 @@ export const acceptBid = async (req, res) => {
             selectedFlavor: request.flavor,
             quantity: 1,
             price: bid.price,
-            customizationNote: `Occasion: ${request.occasion} · Delivery: ${bid.deliveryTime}`
+            customizationNote: [
+              `Occasion: ${request.occasion}`,
+              `Delivery: ${bid.deliveryTime}`,
+              !bid.acceptsBudget && `Baker: ${bid.note}`
+            ]
+              .filter(Boolean)
+              .join(' · ')
           }
         ],
         totalAmount: bid.price,
         deliveryAddress: deliveryAddress.trim(),
         contactNumber: contactNumber.trim(),
-        note: note ? note.trim() : bid.note,
-        paymentMethod: resolvedPaymentMethod,
-        paymentStatus: paidByWallet ? PAYMENT_STATUS.COLLECTED : PAYMENT_STATUS.PENDING,
+        note: note ? note.trim() : '',
+        ...payment,
         status: ORDER_STATUS.PLACED,
         statusHistory: [
           {
             status: ORDER_STATUS.PLACED,
             timestamp: new Date(),
-            note: `Converted from custom request bid (${resolvedPaymentMethod})`
+            note: 'Order made from the chosen bid'
           }
         ]
       });

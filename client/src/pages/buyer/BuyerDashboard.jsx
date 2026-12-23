@@ -22,7 +22,7 @@ import {
   UserMinus
 } from 'lucide-react';
 import { FEATURES } from '../../config/features';
-import { paymentMethodLabel } from '../../config/orderConstants';
+import { paidWith } from '../../config/orderConstants';
 import { fadeUp, buttonTap, TIMING, EASING } from '../../animations/motion';
 
 const BuyerDashboard = () => {
@@ -363,7 +363,7 @@ const BuyerDashboard = () => {
                             {order.status}
                           </span>
                           <span className="text-xs text-bakery-500">
-                            • {paymentMethodLabel(order.paymentMethod)}
+                            • {paidWith(order)}
                           </span>
                         </div>
                         <p className="text-xs text-bakery-600 mt-1">

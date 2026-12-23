@@ -76,7 +76,8 @@ This checklist tracks the implementation, security validations, and test evidenc
 - [x] Wallet Model & Service (`Wallet.js`, `walletService.js`) auto-created for buyer & seller accounts
 - [x] Wallet API (`/api/wallet`, `/api/wallet/topup`) with positive/cap validation & transaction history
 - [x] Checkout payment selector (`COD` vs `Wallet`) with insufficient balance guard
-- [x] Automatic wallet refund on rejected `Wallet` orders & seller payout on completed `Wallet` orders
+- [x] Seller payout on completed `Wallet` orders
+- [x] Refunds come back as points (1 point = Rs. 1), shown next to the money in the wallet and usable for all or part of a later order
 - [x] Notice that no real money is used, protected `/wallet` route, and Navbar link (`verifyWalletM6.js`: 14/14 passing)
 
 ---
@@ -90,7 +91,9 @@ This checklist tracks the implementation, security validations, and test evidenc
 
 ## Milestone 8 (M8): Custom Requests & Bidding
 - [x] Buyers post, edit and close requests with reference pictures; budget is optional
-- [x] Approved sellers submit and withdraw bids; one active bid per request
+- [x] Approved sellers accept the buyer's budget, bid their own price or withdraw; one active bid per request
+- [x] The buyer sees all interested bakers and picks one as final
+- [x] Live chat between the buyer and one baker about a request
 - [x] Accepting a bid creates the order, closes the request and tells the other bidders
 - [x] Requests close by themselves at the bidding deadline
 
@@ -109,16 +112,18 @@ This checklist tracks the implementation, security validations, and test evidenc
 | 4.12 | Browse, search and filter | Done |
 | 4.13–4.15 | Cart | Done |
 | 4.16–4.20 | Orders: place, accept, reject, update status, tracking | Done |
-| 4.21 | Wallet | Done |
+| 4.21 | Wallet | Done; refunds come back as points |
 | 4.22–4.23 | Follow and notifications | Done |
 | 4.24–4.26 | Custom requests, bids, accept bid | Done; translating bid notes is FYP-II |
 | 4.34 | Categories, orders and system settings | Done |
 | 4.35 | Moderation of requests and bids | Done; moderation of reviews is FYP-II |
-| 4.27–4.33 | Chat with translation, classes and booking, ratings, badges, analytics, forecasting | FYP-II |
+| 4.27 | Chat with translation | Chat about a custom request is done; translation is FYP-II |
+| 4.28–4.33 | Classes and booking, ratings, badges, analytics, forecasting | FYP-II |
 
 ### Decisions to confirm with the supervisor
 - **Item review by the admin.** A new or edited item is hidden until the admin accepts it. The SRS does not ask for this step.
-- **Cancelling an order.** The SRS leaves the rules open, so a buyer cannot cancel. A seller can reject before accepting, which refunds a wallet payment.
+- **Cancelling an order.** The SRS leaves the rules open, so a buyer cannot cancel. A seller can reject before accepting, and what the buyer already paid comes back.
+- **Refunds as points.** The SRS says a refund goes back to the wallet. It goes back as wallet points, not as money.
 - **Limit on open custom requests per buyer.** Left open in the SRS, so there is no limit.
 
 ---
@@ -136,9 +141,10 @@ npm test
 | `verifyFyp1Accounts.js` | 4.1–4.12, 4.22–4.23, 4.34 |
 | `verifyFyp1Orders.js` | 4.13–4.21, 4.24–4.26 |
 | `verifyWalletM6.js` | Wallet |
+| `verifyPointsAndBidding.js` | Points, accepting a budget, the final choice, chat |
 | `verifyFyp1M7M8.js` | Follow, notifications, requests, bids, moderation |
 
-`verifyWebsite.js` needs no database. The other four use a temporary in-memory database. None of them read `server/.env`.
+`verifyWebsite.js` needs no database. The others use a temporary in-memory database. None of them read `server/.env`.
 
 The older scripts (`testM2`, `testM3`, `testM4M5`, `testOtp`, `testEmailDetection`, `verifyM1toM6`, `runAuditWorkflow`) use the database in `server/.env`, and `testM2` **deletes and re-creates all data**. Point `MONGO_URI` at an empty test database before running them.
 

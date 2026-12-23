@@ -20,6 +20,7 @@ export const getMyWallet = async (req, res) => {
       success: true,
       wallet: {
         balance: wallet.balance,
+        points: wallet.points,
         transactions,
         isDemo: true
       }
@@ -74,6 +75,7 @@ export const addDemoFunds = async (req, res) => {
       transaction,
       wallet: {
         balance: wallet.balance,
+        points: wallet.points,
         transactions,
         isDemo: true
       }

@@ -13,6 +13,7 @@ import walletRoutes from './routes/walletRoutes.js';
 import followRoutes from './routes/followRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import customRequestRoutes from './routes/customRequestRoutes.js';
+import chatRoutes from './routes/chatRoutes.js';
 import settingsRoutes from './routes/settingsRoutes.js';
 
 // ES Module directory resolution
@@ -73,6 +74,7 @@ app.use('/api/wallet', walletRoutes);
 app.use('/api/follows', followRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/custom-requests', customRequestRoutes);
+app.use('/api/chats', chatRoutes);
 app.use('/api/settings', settingsRoutes);
 
 // 404 handler for undefined API routes

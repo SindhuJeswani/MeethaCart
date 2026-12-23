@@ -16,6 +16,8 @@ erDiagram
     CUSTOM_REQUEST ||--o{ BID : "gets"
     USER ||--o{ BID : "submits (seller)"
     CUSTOM_REQUEST ||--o| ORDER : "becomes"
+    CUSTOM_REQUEST ||--o{ CONVERSATION : "is discussed in"
+    CONVERSATION ||--o{ MESSAGE : "has"
 ```
 
 One-time codes (`otps`) are linked by email address, not by user id. `systemsettings` holds a single document.
@@ -86,7 +88,8 @@ One per buyer (`buyer`, unique). `items`: `item`, `itemTitle`, `quantity`, `sele
 | `items` | List | `item`, `name`, `selectedSize`, `selectedFlavor`, `quantity`, `price`, `customizationNote`. Name and price are copied so later edits do not change old orders |
 | `totalAmount` | Number | PKR, calculated on the server |
 | `deliveryAddress`, `contactNumber`, `note` | String | |
-| `paymentMethod` | String | `COD` or `Wallet` |
+| `paymentMethod` | String | `COD` or `Wallet`; pays what the points do not cover |
+| `pointsUsed` | Number | Points paid for this order. 1 point = Rs. 1 |
 | `paymentStatus` | String | `Pending`, `Collected`, `Refunded` |
 | `status` | String | `Placed`, `Accepted`, `Preparing`, `Ready`, `Completed`, or `Rejected` |
 | `statusHistory` | List | `status`, `timestamp`, `note` |
@@ -94,7 +97,7 @@ One per buyer (`buyer`, unique). `items`: `item`, `itemTitle`, `quantity`, `sele
 
 ## Wallet (`wallets`)
 
-One per user (`user`, unique). `balance` cannot go below 0. `transactions`: `transactionId`, `type` (`credit`, `debit`, `refund`), `amount`, `description`, `method`, `orderId`, `orderNumber`, `status`, `createdAt`. Demonstration only; no real money.
+One per user (`user`, unique). `balance` (Rs.) and `points` cannot go below 0. `transactions`: `transactionId`, `type` (`credit`, `debit`, `refund`), `amount`, `unit` (`money` or `points`), `description`, `method`, `orderId`, `orderNumber`, `status`, `createdAt`. No real money is used.
 
 ## Follow (`follows`)
 
@@ -119,7 +122,11 @@ One per user (`user`, unique). `balance` cannot go below 0. `transactions`: `tra
 
 ## Bid (`bids`)
 
-`request`, `seller`, `price`, `deliveryTime`, `note`, `images`, `status` (`Active`, `Accepted`, `Not Selected`, `Withdrawn`, `Removed`), `removalReason`. The database allows one `Active` bid per seller and request.
+`request`, `seller`, `price`, `acceptsBudget` (the baker agreed to the buyer's budget), `deliveryTime`, `note`, `images`, `status` (`Active`, `Accepted`, `Not Selected`, `Withdrawn`, `Removed`), `removalReason`. The database allows one `Active` bid per seller and request.
+
+## Chat (`conversations`, `messages`)
+
+A conversation belongs to one `request`, its `buyer` and one `seller`; each request and seller pair is unique. It also keeps `lastMessage`, `lastMessageAt` and `unread` (`buyer`, `seller`). A message has `conversation`, `sender` and `text` (up to 1,000 characters).
 
 ## System settings (`systemsettings`)
 
@@ -127,4 +134,4 @@ One document (`key: "global"`): `defaultBiddingDays` (1–60, default 7), `demoW
 
 ---
 
-**FYP-II** adds collections for chat messages, classes and bookings, and reviews. They do not exist yet.
+**FYP-II** adds collections for classes and bookings, and reviews. They do not exist yet.

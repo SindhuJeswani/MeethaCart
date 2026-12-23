@@ -3,15 +3,18 @@ import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
 import { dateAndTime, shortDate } from '../../utils/dates';
 import { useLiveAlert } from '../../hooks/useLiveAlert';
+import { useLiveChat } from '../../hooks/useLiveChat';
+import { useOpenChat } from '../../hooks/useOpenChat';
+import ChatButton from '../../components/chat/ChatButton';
 import { imageUrl } from '../../utils/imageUrl';
 import { useToast } from '../../context/ToastContext';
 import {
-  Sparkles,
+  Gavel,
   Calendar,
+  Check,
   Clock,
   RefreshCw,
   Upload,
-  Trash2,
   Send,
   AlertCircle
 } from 'lucide-react';
@@ -20,10 +23,13 @@ import { fadeUp } from '../../animations/motion';
 
 const SellerCustomRequests = () => {
   const toast = useToast();
+  const openChat = useOpenChat();
 
   const [requests, setRequests] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const [acceptingId, setAcceptingId] = useState(null);
 
   // Place Bid modal state
   const [bidModalReq, setBidModalReq] = useState(null);
@@ -53,6 +59,20 @@ const SellerCustomRequests = () => {
   }, [fetchOpenRequests]);
 
   useLiveAlert(() => fetchOpenRequests({ quiet: true }));
+  useLiveChat({ onMessage: () => fetchOpenRequests({ quiet: true }) });
+
+  const handleAccept = async (request) => {
+    try {
+      setAcceptingId(request._id);
+      await api.post(`/custom-requests/${request._id}/bids`, { acceptsBudget: true, budget: request.budget });
+      toast.success(`You accepted for Rs. ${request.budget.toLocaleString()}. The buyer now makes the final choice.`);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setAcceptingId(null);
+      fetchOpenRequests({ quiet: true });
+    }
+  };
 
   const handlePlaceBid = async (e) => {
     e.preventDefault();
@@ -113,16 +133,16 @@ const SellerCustomRequests = () => {
       <div className="page-head">
         <div>
           <h1 className="page-title flex flex-wrap items-center gap-3">
-            <span>Custom Requests</span>
+            <span>Bidding</span>
           </h1>
           <p className="text-sm text-bakery-600 mt-1">
-            See what buyers need and send them a price
+            Accept a buyer's budget, send your own price or ask a question
           </p>
         </div>
 
         <button
           type="button"
-          onClick={fetchOpenRequests}
+          onClick={() => fetchOpenRequests()}
           className="btn-secondary self-start sm:self-auto"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -141,7 +161,7 @@ const SellerCustomRequests = () => {
         <div className="py-14 text-center text-xs text-bakery-500">Loading requests...</div>
       ) : requests.length === 0 ? (
         <div className="card-bakery py-14 px-4 text-center space-y-2">
-          <Sparkles className="w-8 h-8 text-bakery-300 mx-auto" />
+          <Gavel className="w-8 h-8 text-bakery-300 mx-auto" />
           <h3 className="text-base font-serif font-bold text-chocolate">No requests right now</h3>
           <p className="text-xs text-bakery-500">New requests from buyers will show here.</p>
         </div>
@@ -202,38 +222,69 @@ const SellerCustomRequests = () => {
                 )}
               </div>
 
-              <div className="pt-4 border-t border-bakery-200">
+              <div className="pt-4 border-t border-bakery-200 space-y-3">
                 {req.myActiveBid ? (
-                  <div className="flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
-                    <div className="text-xs">
-                      <span className="font-bold text-emerald-900 block">
-                        Your bid: Rs. {req.myActiveBid.price?.toLocaleString()}
-                      </span>
-                      <span className="text-[11px] text-emerald-700">
-                        Delivery: {req.myActiveBid.deliveryTime}
-                      </span>
+                  <>
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-sm text-emerald-900">
+                      <p className="font-bold">
+                        {req.myActiveBid.acceptsBudget ? 'You accepted for' : 'Your bid:'} Rs.{' '}
+                        {req.myActiveBid.price?.toLocaleString()}
+                      </p>
+                      <p className="text-xs mt-0.5">Waiting for the buyer's final choice</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleWithdrawBid(req._id, req.myActiveBid._id)}
-                      className="text-xs font-bold text-red-600 hover:text-red-700 inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Withdraw</span>
-                    </button>
-                  </div>
+                    <div className="flex flex-wrap gap-2">
+                      <ChatButton
+                        unread={req.chatUnread}
+                        onClick={() => openChat(req._id)}
+                        className="btn-secondary flex-1 whitespace-nowrap"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleWithdrawBid(req._id, req.myActiveBid._id)}
+                        className="btn-secondary flex-1 whitespace-nowrap !text-rose-700"
+                      >
+                        Withdraw
+                      </button>
+                    </div>
+                  </>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBidModalReq(req);
-                      setPrice(String(req.budget || ''));
-                    }}
-                    className="btn-primary w-full"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>Place Bid ({req.bidCount || 0} bids)</span>
-                  </button>
+                  <>
+                    <div className="flex flex-wrap gap-2">
+                      {req.budget > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => handleAccept(req)}
+                          disabled={acceptingId === req._id}
+                          className="btn-primary flex-1 whitespace-nowrap"
+                        >
+                          <Check className="w-4 h-4 shrink-0" />
+                          <span>Accept</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBidModalReq(req);
+                          setPrice(String(req.budget || ''));
+                        }}
+                        className={`${req.budget > 0 ? 'btn-secondary' : 'btn-primary'} flex-1 whitespace-nowrap`}
+                      >
+                        <Send className="w-4 h-4 shrink-0" />
+                        <span>Place Bid</span>
+                      </button>
+                      <ChatButton
+                        unread={req.chatUnread}
+                        onClick={() => openChat(req._id)}
+                        className="btn-secondary flex-1 whitespace-nowrap"
+                      />
+                    </div>
+                    <p className="text-xs text-bakery-600">
+                      {req.budget > 0 && `Accept means you will make it for Rs. ${req.budget.toLocaleString()}. `}
+                      {req.bidCount > 0
+                        ? `${req.bidCount} ${req.bidCount === 1 ? 'baker has' : 'bakers have'} answered so far.`
+                        : 'No baker has answered yet.'}
+                    </p>
+                  </>
                 )}
               </div>
             </motion.div>

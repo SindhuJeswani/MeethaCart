@@ -19,6 +19,11 @@ const bidSchema = new mongoose.Schema(
       required: [true, 'Bid price is required'],
       min: [1, 'Price must be a positive number']
     },
+    // True when the baker took the request at the buyer's budget with the Accept button.
+    acceptsBudget: {
+      type: Boolean,
+      default: false
+    },
     deliveryTime: {
       type: String,
       required: [true, 'Delivery time is required'],

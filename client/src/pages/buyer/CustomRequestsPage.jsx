@@ -1,27 +1,26 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
 import { dateAndTime } from '../../utils/dates';
 import { useLiveAlert } from '../../hooks/useLiveAlert';
+import { useLiveChat } from '../../hooks/useLiveChat';
 import { imageUrl } from '../../utils/imageUrl';
-import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useSettings } from '../../context/SettingsContext';
+import FinalChoiceModal from '../../components/bidding/FinalChoiceModal';
+import InterestedBakers from '../../components/bidding/InterestedBakers';
 import {
-  Sparkles,
+  Gavel,
   PlusCircle,
   Calendar,
   Clock,
-  DollarSign,
-  Store,
   CheckCircle2,
   Upload,
   AlertCircle,
   RefreshCw,
   Edit3,
-  Lock,
-  Wallet
+  Lock
 } from 'lucide-react';
 import { buttonTap, fadeUp } from '../../animations/motion';
 
@@ -48,10 +47,8 @@ const findRequestProblem = ({ title, description, occasion, size, flavor, budget
 };
 
 const CustomRequestsPage = () => {
-  const { user } = useAuth();
   const { defaultBiddingDays } = useSettings();
   const toast = useToast();
-  const navigate = useNavigate();
 
   const [requests, setRequests] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -70,13 +67,8 @@ const CustomRequestsPage = () => {
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Accept Bid Modal state
-  const [acceptModal, setAcceptModal] = useState(null); // { request, bid }
-  const [deliveryAddress, setDeliveryAddress] = useState(user?.address || '');
-  const [contactNumber, setContactNumber] = useState(user?.phone || '');
-  const [paymentMethod, setPaymentMethod] = useState('COD');
-  const [walletBalance, setWalletBalance] = useState(null);
-  const [isAccepting, setIsAccepting] = useState(false);
+  // The baker the buyer is about to choose
+  const [finalChoice, setFinalChoice] = useState(null); // { request, bid }
 
   // Edit Request Modal state
   const [editModal, setEditModal] = useState(null);
@@ -101,16 +93,7 @@ const CustomRequestsPage = () => {
   }, [fetchRequests]);
 
   useLiveAlert(() => fetchRequests({ quiet: true }));
-
-  useEffect(() => {
-    if (!acceptModal) return;
-    api
-      .get('/wallet')
-      .then((res) => {
-        if (res.data?.success) setWalletBalance(res.data.wallet?.balance ?? 0);
-      })
-      .catch(() => {});
-  }, [acceptModal]);
+  useLiveChat({ onMessage: () => fetchRequests({ quiet: true }) });
 
   const handleCreateRequest = async (e) => {
     e.preventDefault();
@@ -220,57 +203,23 @@ const CustomRequestsPage = () => {
     }
   };
 
-  const handleAcceptBid = async (e) => {
-    e.preventDefault();
-    if (!acceptModal) return;
-    if (!deliveryAddress.trim() || !contactNumber.trim()) {
-      toast.error('Please enter your address and phone number.');
-      return;
-    }
-    if (paymentMethod === 'Wallet' && walletBalance !== null && walletBalance < acceptModal.bid.price) {
-      toast.error('Insufficient wallet balance.');
-      return;
-    }
-
-    try {
-      setIsAccepting(true);
-      const res = await api.post(
-        `/custom-requests/${acceptModal.request._id}/bids/${acceptModal.bid._id}/accept`,
-        {
-          deliveryAddress: deliveryAddress.trim(),
-          contactNumber: contactNumber.trim(),
-          paymentMethod
-        }
-      );
-      if (res.data?.success && res.data.order) {
-        toast.success('Bid accepted. Your order is placed.');
-        setAcceptModal(null);
-        navigate(`/orders/${res.data.order._id}`);
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Server error. Bid was not accepted.');
-    } finally {
-      setIsAccepting(false);
-    }
-  };
-
   return (
     <div className="page-container py-8 space-y-6">
       {/* Header */}
       <div className="page-head">
         <div>
           <h1 className="page-title flex flex-wrap items-center gap-3">
-            <span>Custom Requests</span>
+            <span>Bidding</span>
           </h1>
           <p className="text-sm text-bakery-600 mt-1">
-            Tell bakers what you need, then compare their bids
+            Post what you need, see which bakers are interested and choose the final one
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
           <button
             type="button"
-            onClick={fetchRequests}
+            onClick={() => fetchRequests()}
             className="btn-secondary"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -310,108 +259,40 @@ const CustomRequestsPage = () => {
               </div>
             )}
 
+            <div>
+              <label htmlFor="request-title" className="block text-xs font-semibold text-bakery-700 mb-1">
+                Product title <span className="text-red-500">*</span>
+              </label>
+              <input
+                id="request-title"
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. 2-tier floral Nikkah cake"
+                className="input-bakery"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="request-description" className="block text-xs font-semibold text-bakery-700 mb-1">
+                Product requirements <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                id="request-description"
+                rows={3}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Colours, message on the cake, eggless or not"
+                className="input-bakery"
+              />
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-bakery-700 mb-1">
-                  Title <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. 2-Tier Floral Nikkah Cake"
-                  className="input-bakery text-xs"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-bakery-700 mb-1">
-                  Occasion <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={occasion}
-                  onChange={(e) => setOccasion(e.target.value)}
-                  placeholder="e.g. Birthday, Wedding, Eid"
-                  className="input-bakery text-xs"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-bakery-700 mb-1">
-                  Size or servings <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={size}
-                  onChange={(e) => setSize(e.target.value)}
-                  placeholder="e.g. 3 lbs / 20 servings"
-                  className="input-bakery text-xs"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-bakery-700 mb-1">
-                  Flavor <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={flavor}
-                  onChange={(e) => setFlavor(e.target.value)}
-                  placeholder="e.g. Belgian Chocolate & Hazelnut"
-                  className="input-bakery text-xs"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-bakery-700 mb-1">
-                  Budget (Rs.) <span className="text-bakery-400 font-normal">(optional)</span>
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  value={budget}
-                  onChange={(e) => setBudget(e.target.value)}
-                  placeholder="e.g. 5000"
-                  className="input-bakery text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-bakery-700 mb-1">
-                  Needed by <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="datetime-local"
-                  value={requiredDate}
-                  onChange={(e) => setRequiredDate(e.target.value)}
-                  className="input-bakery text-xs"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-bakery-700 mb-1">
-                  Bidding Deadline <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="datetime-local"
-                  value={biddingDeadline}
-                  onChange={(e) => setBiddingDeadline(e.target.value)}
-                  className="input-bakery text-xs"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-bakery-700 mb-1">
-                  Reference Pictures <span className="text-bakery-400 font-normal">(up to 5 images)</span>
-                </label>
-                <label className="flex items-center gap-2 px-3 py-2 rounded-xl border border-dashed border-bakery-300 bg-bakery-50/50 text-xs text-bakery-600 cursor-pointer hover:bg-amber-50/50">
+                <span className="block text-xs font-semibold text-bakery-700 mb-1">
+                  Reference pictures <span className="text-bakery-600 font-normal">(optional, up to 5)</span>
+                </span>
+                <label className="flex items-center gap-2 px-4 h-[42px] rounded-xl border border-dashed border-bakery-300 bg-bakery-50/50 text-sm text-bakery-600 cursor-pointer hover:bg-amber-50/50">
                   <Upload className="w-4 h-4 text-caramel" />
                   <span>{images.length > 0 ? `${images.length} file(s) selected` : 'Add pictures'}</span>
                   <input
@@ -423,20 +304,93 @@ const CustomRequestsPage = () => {
                   />
                 </label>
               </div>
+
+              <div>
+                <label htmlFor="request-budget" className="block text-xs font-semibold text-bakery-700 mb-1">
+                  Budget (Rs.) <span className="text-bakery-600 font-normal">(optional)</span>
+                </label>
+                <input
+                  id="request-budget"
+                  type="number"
+                  min="1"
+                  value={budget}
+                  onChange={(e) => setBudget(e.target.value)}
+                  placeholder="e.g. 5000"
+                  className="input-bakery"
+                />
+              </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-bakery-700 mb-1">
-                Describe your request <span className="text-red-500">*</span>
-              </label>
-              <textarea
-                rows={3}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Colours, message on the cake, eggless or not"
-                className="input-bakery text-xs"
-                required
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label htmlFor="request-occasion" className="block text-xs font-semibold text-bakery-700 mb-1">
+                  Occasion <span className="text-red-500">*</span>
+                </label>
+                <input
+                  id="request-occasion"
+                  type="text"
+                  value={occasion}
+                  onChange={(e) => setOccasion(e.target.value)}
+                  placeholder="e.g. Birthday, Eid"
+                  className="input-bakery"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="request-size" className="block text-xs font-semibold text-bakery-700 mb-1">
+                  Size or servings <span className="text-red-500">*</span>
+                </label>
+                <input
+                  id="request-size"
+                  type="text"
+                  value={size}
+                  onChange={(e) => setSize(e.target.value)}
+                  placeholder="e.g. 3 lbs"
+                  className="input-bakery"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="request-flavor" className="block text-xs font-semibold text-bakery-700 mb-1">
+                  Flavor <span className="text-red-500">*</span>
+                </label>
+                <input
+                  id="request-flavor"
+                  type="text"
+                  value={flavor}
+                  onChange={(e) => setFlavor(e.target.value)}
+                  placeholder="e.g. Chocolate"
+                  className="input-bakery"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="request-needed" className="block text-xs font-semibold text-bakery-700 mb-1">
+                  Needed by <span className="text-red-500">*</span>
+                </label>
+                <input
+                  id="request-needed"
+                  type="datetime-local"
+                  value={requiredDate}
+                  onChange={(e) => setRequiredDate(e.target.value)}
+                  className="input-bakery"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="request-deadline" className="block text-xs font-semibold text-bakery-700 mb-1">
+                  Bidding deadline <span className="text-red-500">*</span>
+                </label>
+                <input
+                  id="request-deadline"
+                  type="datetime-local"
+                  value={biddingDeadline}
+                  onChange={(e) => setBiddingDeadline(e.target.value)}
+                  className="input-bakery"
+                />
+              </div>
             </div>
 
             <div className="flex justify-end gap-2">
@@ -464,7 +418,7 @@ const CustomRequestsPage = () => {
         <div className="py-14 text-center text-xs text-bakery-500">Loading your custom requests...</div>
       ) : requests.length === 0 ? (
         <div className="card-bakery py-14 px-4 text-center space-y-3">
-          <Sparkles className="w-9 h-9 text-bakery-300 mx-auto" />
+          <Gavel className="w-9 h-9 text-bakery-300 mx-auto" />
           <h3 className="text-base font-serif font-bold text-chocolate">No custom requests yet</h3>
           <p className="text-xs text-bakery-500 max-w-md mx-auto">
             Click Custom Request above to tell bakers what you need.
@@ -565,180 +519,15 @@ const CustomRequestsPage = () => {
                 </div>
               )}
 
-              {/* Bids Comparison Grid (Side-by-Side) */}
-              <div className="space-y-2.5">
-                <h4 className="text-xs font-bold text-bakery-600">
-                  Bids ({req.bids?.length || 0})
-                </h4>
-
-                {!req.bids || req.bids.length === 0 ? (
-                  <p className="text-sm text-bakery-600">
-                    No bids yet. Bakers can see your request.
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {req.bids.map((bid) => (
-                      <div
-                        key={bid._id}
-                        className={`p-4 rounded-xl border flex flex-col justify-between gap-3 ${
-                          bid.status === 'Accepted'
-                            ? 'bg-emerald-50/70 border-emerald-300'
-                            : 'bg-white border-bakery-200'
-                        }`}
-                      >
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-chocolate flex items-center gap-1 truncate">
-                              <Store className="w-3.5 h-3.5 text-caramel shrink-0" />
-                              <span className="truncate">{bid.seller?.bakeryName || bid.seller?.name || 'Baker'}</span>
-                            </span>
-                            <span className="text-xs font-semibold text-bakery-600 shrink-0">
-                              {bid.status}
-                            </span>
-                          </div>
-                          <div className="text-base font-serif font-bold text-caramel">
-                            Rs. {bid.price?.toLocaleString()}
-                          </div>
-                          <p className="text-sm text-bakery-600">
-                            <strong>Delivery:</strong> {bid.deliveryTime}
-                          </p>
-                          <p className="text-sm text-bakery-700">&ldquo;{bid.note}&rdquo;</p>
-                          {bid.images?.length > 0 && (
-                            <div className="flex gap-1.5 pt-1">
-                              {bid.images.map((img, idx) => (
-                                <img
-                                  key={idx}
-                                  src={imageUrl(img)}
-                                  alt="Bid sample"
-                                  className="w-12 h-12 object-cover rounded-lg border border-bakery-200"
-                                />
-                              ))}
-                            </div>
-                          )}
-                        </div>
-
-                        {req.status === 'Open' && bid.status === 'Active' && (
-                          <button
-                            type="button"
-                            onClick={() => setAcceptModal({ request: req, bid })}
-                            className="btn-primary w-full"
-                          >
-                            Accept Bid
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <InterestedBakers request={req} onChoose={(bid) => setFinalChoice({ request: req, bid })} />
             </motion.div>
           ))}
         </div>
       )}
 
-      {/* Accept Bid Modal */}
+      {/* Final choice */}
       <AnimatePresence>
-        {acceptModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
-            onClick={() => setAcceptModal(null)}
-          >
-            <motion.form
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              onSubmit={handleAcceptBid}
-              className="bg-white rounded-2xl border border-bakery-200 p-6 max-w-md w-full space-y-4 shadow-warm"
-            >
-              <h3 className="font-serif font-bold text-lg text-chocolate">
-                Confirm your order
-              </h3>
-              <p className="text-xs text-bakery-600">
-                Baker: <strong>{acceptModal.bid.seller?.bakeryName || acceptModal.bid.seller?.name}</strong> ·{' '}
-                Price: <strong className="text-caramel">Rs. {acceptModal.bid.price?.toLocaleString()}</strong>
-              </p>
-
-              <div>
-                <label className="block text-xs font-semibold text-bakery-700 mb-1">
-                  Delivery Address <span className="text-red-500">*</span>
-                </label>
-                <textarea
-                  rows={2}
-                  value={deliveryAddress}
-                  onChange={(e) => setDeliveryAddress(e.target.value)}
-                  className="input-bakery text-xs"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-bakery-700 mb-1">
-                  Phone Number <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="tel"
-                  value={contactNumber}
-                  onChange={(e) => setContactNumber(e.target.value)}
-                  className="input-bakery text-xs"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-bakery-700 mb-1.5">
-                  Payment Method
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('COD')}
-                    className={`p-2.5 rounded-xl border text-xs font-bold cursor-pointer ${
-                      paymentMethod === 'COD'
-                        ? 'border-caramel bg-amber-50 text-chocolate'
-                        : 'border-bakery-200 text-bakery-600'
-                    }`}
-                  >
-                    <DollarSign className="w-3.5 h-3.5 inline mr-1" />
-                    Cash on Delivery
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('Wallet')}
-                    className={`p-2.5 rounded-xl border text-xs font-bold cursor-pointer ${
-                      paymentMethod === 'Wallet'
-                        ? 'border-caramel bg-amber-50 text-chocolate'
-                        : 'border-bakery-200 text-bakery-600'
-                    }`}
-                  >
-                    <Wallet className="w-3.5 h-3.5 inline mr-1" />
-                    Wallet ({walletBalance === null ? '...' : `Rs. ${walletBalance.toLocaleString()}`})
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setAcceptModal(null)}
-                  className="btn-secondary text-xs py-2 px-4"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isAccepting}
-                  className="btn-primary"
-                >
-                  {isAccepting ? 'Placing order...' : 'Place Order'}
-                </button>
-              </div>
-            </motion.form>
-          </motion.div>
-        )}
+        {finalChoice && <FinalChoiceModal {...finalChoice} onClose={() => setFinalChoice(null)} />}
       </AnimatePresence>
 
       {/* Edit Request Modal */}
@@ -762,7 +551,7 @@ const CustomRequestsPage = () => {
             >
               <h3 className="font-serif font-bold text-lg text-chocolate">Edit Request</h3>
                 <div>
-                  <label htmlFor="edit-title" className="block text-xs font-semibold text-bakery-700 mb-1">Title</label>
+                  <label htmlFor="edit-title" className="block text-xs font-semibold text-bakery-700 mb-1">Product title</label>
                   <input
                     id="edit-title"
                     value={editModal.title}
@@ -772,7 +561,7 @@ const CustomRequestsPage = () => {
                   />
                 </div>
               <div>
-                <label htmlFor="edit-description" className="block text-xs font-semibold text-bakery-700 mb-1">Description</label>
+                <label htmlFor="edit-description" className="block text-xs font-semibold text-bakery-700 mb-1">Product requirements</label>
                 <textarea
                   id="edit-description"
                   rows={3}

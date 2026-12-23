@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import api from '../../services/api';
 import { shortDate } from '../../utils/dates';
+import { paidWith } from '../../config/orderConstants';
 import AdminSidebar from '../../components/admin/AdminSidebar';
 import { RefreshCw, Search } from 'lucide-react';
 import { fadeUp, TIMING, EASING } from '../../animations/motion';
@@ -161,7 +162,7 @@ const OrdersPlaceholder = () => {
                         Rs. {order.totalAmount?.toLocaleString()}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="text-chocolate">{order.paymentMethod || 'COD'}</span>
+                        <span className="text-chocolate">{paidWith(order)}</span>
                         <span className="text-bakery-500 ml-1">({order.paymentStatus})</span>
                       </td>
                       <td className="px-4 py-3">

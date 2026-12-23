@@ -80,12 +80,12 @@ The field `devOtp` appears in replies only when `EMAIL_MODE=dev`, where no email
 | `POST /cart/items` | Buyer | `itemId`, `quantity`, optional `selectedSize`, `selectedFlavor`, `customizationNote` |
 | `PUT /cart/items/:id` | Buyer | Change quantity or options |
 | `DELETE /cart/items/:id` · `DELETE /cart` | Buyer | Remove one line · empty the cart |
-| `POST /orders` | Buyer | `deliveryAddress`, `contactNumber`, `note`, `paymentMethod` (`COD` or `Wallet`). One order per seller |
+| `POST /orders` | Buyer | `deliveryAddress`, `contactNumber`, `note`, `paymentMethod` (`COD` or `Wallet`), optional `pointsToUse`. One order per seller |
 | `GET /orders/my-orders` | Buyer | Order history |
 | `GET /orders/seller/my-orders` | Seller | Received orders |
 | `GET /orders/:id` | Buyer, seller or admin of that order | Details with status history |
 | `PATCH /orders/:id/accept` | Seller | `Placed` → `Accepted` |
-| `PATCH /orders/:id/reject` | Seller | `reason` required. Stock returns; wallet payments are refunded |
+| `PATCH /orders/:id/reject` | Seller | `reason` required. Stock returns; wallet money and points already paid come back as points |
 | `PATCH /orders/:id/status` | Seller | `nextStatus`: `Accepted` → `Preparing` → `Ready` → `Completed`, one step at a time |
 
 Placing an order is all-or-nothing: if any part fails, stock, wallet and cart are put back.
@@ -96,8 +96,10 @@ Placing an order is all-or-nothing: if any part fails, stock, wallet and cart ar
 
 | Method and path | Who | What it does |
 |---|---|---|
-| `GET /wallet` | Buyer, seller | Balance and transactions |
+| `GET /wallet` | Buyer, seller | `balance` (Rs.), `points` and transactions |
 | `POST /wallet/topup` | Buyer | `amount`, `method`. Limited by the admin setting. No real money |
+
+**Points.** 1 point is worth Rs. 1. A buyer gets points when a paid order is rejected and can use them for all or part of a later order (`pointsToUse`). Points are taken first; `paymentMethod` pays the rest. When the order is completed, the baker gets the points part as wallet money.
 
 ---
 
@@ -116,6 +118,7 @@ Placing an order is all-or-nothing: if any part fails, stock, wallet and cart ar
 | Event | Sent when |
 |---|---|
 | `notification:new` | A notification is saved for this user |
+| `chat:message` | A chat message is saved; sent to both people in the chat. `chatId`, `message`, `from`, `requestTitle` |
 | `account:blocked` | The admin blocks this user; the connection is then closed |
 
 ---
@@ -125,14 +128,28 @@ Placing an order is all-or-nothing: if any part fails, stock, wallet and cart ar
 | Method and path | Who | What it does |
 |---|---|---|
 | `POST /custom-requests` | Buyer | `title`, `description`, `occasion`, `size`, `flavor`, `requiredDate`, optional `budget` and `biddingDeadline`, up to 5 `images` |
-| `GET /custom-requests/my-requests` | Buyer | Own requests with their bids |
+| `GET /custom-requests/my-requests` | Buyer | Own requests with their bids and chats |
 | `PATCH /custom-requests/:id` · `PATCH /custom-requests/:id/close` | Buyer | Edit · close |
 | `GET /custom-requests/open` | Seller | Open requests |
-| `POST /custom-requests/:id/bids` | Approved seller | `price`, `deliveryTime`, `note`, optional `images`. One active bid per request |
+| `POST /custom-requests/:id/bids` | Approved seller | Own price: `price`, `deliveryTime`, `note`, optional `images`. Accept the buyer's budget: `acceptsBudget: true` and the `budget` the baker saw (409 if it has changed). One active bid per request |
 | `DELETE /custom-requests/:id/bids/:bidId` | Seller | Withdraw a bid |
-| `POST /custom-requests/:id/bids/:bidId/accept` | Buyer | `deliveryAddress`, `contactNumber`, `note`, `paymentMethod`. Creates the order and closes the request |
+| `POST /custom-requests/:id/bids/:bidId/accept` | Buyer | The final choice. `deliveryAddress`, `contactNumber`, `note`, `paymentMethod`, optional `pointsToUse`. Creates the order and closes the request |
 
 Requests close by themselves when the bidding deadline passes.
+
+### Chat about a request (first part of 4.27)
+
+One chat per request and baker. Only those two people can read it.
+
+| Method and path | Who | What it does |
+|---|---|---|
+| `POST /chats` | Buyer, approved seller | Open the chat: `requestId`, and `sellerId` when the buyer opens it |
+| `GET /chats` · `GET /chats/unread` | Buyer, seller | Own chats, newest first · number of unread messages |
+| `GET /chats/:id` | The two people | Messages; `?before=<message id>` loads older ones |
+| `POST /chats/:id/messages` | The two people | `text`, up to 1,000 characters |
+| `PATCH /chats/:id/read` | The two people | Mark as read |
+
+Both can write while the request is open. After that, only the buyer and the chosen baker can.
 
 ---
 

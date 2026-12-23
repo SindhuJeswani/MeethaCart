@@ -97,13 +97,13 @@ const Login = () => {
       footerLinkAction="Create one here"
       footerLinkTo="/register"
     >
-      {location.state?.message && !error && (
+      {(location.state?.message || location.state?.signInNote) && !error && (
         <div
           role="status"
           className="mb-5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm flex items-start gap-2.5"
         >
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-          <span className="font-medium leading-relaxed">{location.state.message}</span>
+          <span className="font-medium leading-relaxed">{location.state.message || location.state.signInNote}</span>
         </div>
       )}
 
